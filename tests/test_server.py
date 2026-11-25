@@ -201,11 +201,11 @@ async def test_log_nao_tem_tema(caplog: pytest.LogCaptureFixture, base_padrao: N
         assert "Sepse e aprendizado" not in caplog.text
 
 
-async def test_handshake_sem_prompts_e_resources(base_padrao: None) -> None:
+async def test_handshake_sem_prompts(base_padrao: None) -> None:
+    # Resources ficam: o SKILL.md da skill iamed-consulta (tests/test_skills.py).
     async with Client(mcp) as cliente:
         capacidades = cliente.server_capabilities
         assert capacidades.prompts is None
-        assert capacidades.resources is None
         assert capacidades.tools is not None
 
 

@@ -1,6 +1,7 @@
 """Entrypoint do servidor MCP do IA.med (stdio por padrão, HTTP no modo connector).
 
-Três tools, todas somente leitura: listar_recentes, buscar e abrir_item. O
+Três tools, todas somente leitura: listar_recentes, buscar e abrir_item, e uma
+skill (iamed-consulta) que ensina a usá-las, servida pela extensão de skills. O
 conteúdo vem do corpus em memória (CacheCorpus), carregado do espelho do Notion
 no Supabase com a chave anon. Nenhuma tool escreve, manda mensagem ou busca URL.
 """
@@ -35,6 +36,8 @@ from iamed_mcp.mcp_server.limite import (
     zerar_ultimo_octeto,
 )
 from iamed_mcp.mcp_server.login import LoginSupabase
+from iamed_mcp.mcp_server.skills import ExtensaoSkills
+from iamed_mcp.mcp_server.skills import carregar as carregar_skills
 from iamed_mcp.saida import (
     AVISO,
     ItemCompleto,
@@ -95,6 +98,8 @@ mcp = MCPServer(
         "news, podcasts, aulas, eventos, conferências e repositórios. Somente leitura. "
         "Cite sempre o link_app e a fonte de cada item. " + AVISO
     ),
+    # Skill iamed-consulta (skill://iamed-consulta/SKILL.md): como buscar e citar.
+    extensions=[ExtensaoSkills(carregar_skills())],
 )
 
 _SOMENTE_LEITURA = ToolAnnotations(
@@ -383,7 +388,7 @@ async def abrir_item(id: Annotated[str, Field(min_length=1, max_length=64)]) -> 
     )
 
 
-# Só tools: não anunciar prompts e resources vazios no handshake.
+# Sem prompts: não anunciar a capability vazia. Resources ficam (o SKILL.md).
 esconder_o_que_nao_existe(mcp)
 
 
