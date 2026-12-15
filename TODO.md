@@ -11,7 +11,7 @@ MCP somente leitura do IA.med (listar, buscar e abrir item do conteúdo publicad
 
 ### EM PROGRESSO (parado aqui, para retomar)
 - [ ] **Adicionar o conector no claude.ai e testar as três tools.** Nada aberto registrado além disso no PROGRESS.md (estado de 25/10/2026).
-  - **Como retomar:** `cd ~/Projetos/iamed-mcp && git log --oneline -10 && make check`; depois ler PROGRESS.md, seção "Próximos passos".
+  - **Como retomar:** na raiz do repositório, `git log --oneline -10 && make check`; depois ler PROGRESS.md, seção "Próximos passos".
 
 ### PROXIMOS PASSOS NA ORDEM
 - [ ] **Conector no claude.ai e teste das três tools** (cada passo com ok do Fabiano); fonte: PROGRESS.md, Próximos passos, item 4.
