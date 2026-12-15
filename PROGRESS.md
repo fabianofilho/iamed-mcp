@@ -1,5 +1,7 @@
 # PROGRESS: iamed-mcp
 
+Estado vivo e próximos passos migraram para TODO.md; este arquivo é o registro histórico.
+
 ## Objetivo
 MCP somente leitura que expõe ao Claude o conteúdo publicado mais recente do
 IA.med (listar, buscar, abrir item), sem dado de usuário. Spec aprovado em
