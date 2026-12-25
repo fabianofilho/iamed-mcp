@@ -1,0 +1,127 @@
+/* Ponte MCP Apps (ui/initialize, ui/notifications/*) escrita à mão: o widget não carrega SDK. */
+var Ponte = (function () {
+  var proximo = 1, pendentes = {}, ouvintes = {}, contexto = {}, capacidades = {};
+  var emHost = window.parent !== window;
+  function enviar(msg) { window.parent.postMessage(msg, "*"); }
+  function pedir(metodo, params) {
+    return new Promise(function (ok, erro) {
+      var id = proximo++;
+      pendentes[id] = { ok: ok, erro: erro };
+      enviar({ jsonrpc: "2.0", id: id, method: metodo, params: params });
+    });
+  }
+  function avisar(metodo, params) { enviar({ jsonrpc: "2.0", method: metodo, params: params || {} }); }
+  function tema(ctx) {
+    if (ctx && (ctx.theme === "dark" || ctx.theme === "light")) {
+      document.documentElement.setAttribute("data-theme", ctx.theme);
+    }
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) return;
+    var m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined && pendentes[m.id]) {
+      var p = pendentes[m.id]; delete pendentes[m.id];
+      if (m.error) p.erro(m.error); else p.ok(m.result || {});
+      return;
+    }
+    if (m.method === "ui/resource-teardown" && m.id !== undefined) {
+      enviar({ jsonrpc: "2.0", id: m.id, result: {} });
+    }
+    if (m.method === "ui/notifications/host-context-changed") {
+      contexto = Object.assign({}, contexto, m.params || {}); tema(contexto);
+    }
+    var f = ouvintes[m.method];
+    if (f) f(m.params || {});
+  });
+  function conectar(nome, aoResultado) {
+    ouvintes["ui/notifications/tool-result"] = aoResultado;
+    if (!emHost) return;
+    pedir("ui/initialize", {
+      protocolVersion: "2026-01-26",
+      appInfo: { name: nome, version: "0.1.0" },
+      appCapabilities: {}
+    }).then(function (r) {
+      contexto = r.hostContext || {}; capacidades = r.hostCapabilities || {};
+      tema(contexto);
+      avisar("ui/notifications/initialized");
+    }).catch(function (e) { console.warn("[widget] handshake falhou", e); });
+    if (window.ResizeObserver) {
+      var ultimo = 0;
+      new ResizeObserver(function () {
+        var h = Math.ceil(document.documentElement.scrollHeight);
+        if (h !== ultimo) { ultimo = h; avisar("ui/notifications/size-changed", { height: h }); }
+      }).observe(document.body);
+    }
+  }
+  /* Só http(s) vira link; dentro do host o clique sai pelo ui/open-link. */
+  function urlSegura(u) { return typeof u === "string" && /^https?:\/\/[^\s\/?#]+/i.test(u) ? u : null; }
+  function abrir(ev) {
+    if (!emHost || !capacidades.openLinks) return;
+    ev.preventDefault();
+    pedir("ui/open-link", { url: ev.currentTarget.href }).catch(function (e) { console.warn("[widget] open-link falhou", e); });
+  }
+  function dadosDoResultado(r) {
+    if (r && r.isError) return { erro: true };
+    if (r && r.structuredContent && typeof r.structuredContent === "object") return { dados: r.structuredContent };
+    var t = r && r.content && r.content.filter(function (c) { return c.type === "text"; })[0];
+    try { return { dados: JSON.parse(t.text) }; } catch (e) { return { erro: true }; }
+  }
+  return { conectar: conectar, urlSegura: urlSegura, abrir: abrir, dadosDoResultado: dadosDoResultado };
+})();
+
+var ROTULO = { artigo: "Artigo", news: "News", episodio: "Podcast", aula: "Aula", evento: "Evento", conferencias: "Conferência", repo: "Repositório" };
+function el(tag, cls, texto) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (texto !== undefined && texto !== null && texto !== "") n.textContent = texto;
+  return n;
+}
+function dataBr(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
+}
+function hostDe(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+function cabeca(titulo, meta) {
+  var c = el("header", "cabeca");
+  var img = el("img", "marca"); img.src = "__MARCA__"; img.alt = "IA.med";
+  c.appendChild(img); c.appendChild(el("span", "titulo", titulo));
+  if (meta) c.appendChild(el("span", "meta", meta));
+  return c;
+}
+function botao(cls, href, rotulo) {
+  var a = el("a", cls, rotulo);
+  a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+  a.addEventListener("click", Ponte.abrir);
+  return a;
+}
+function chips(item) {
+  var linha = el("div", "chips");
+  (item.especialidades || []).forEach(function (e) { linha.appendChild(el("span", "chip esp", e)); });
+  (item.tags || []).forEach(function (t) { linha.appendChild(el("span", "chip", t)); });
+  return linha.children.length ? linha : null;
+}
+function acoes(item) {
+  var linha = el("div", "acoes");
+  var app = Ponte.urlSegura(item.link_app);
+  if (app) linha.appendChild(botao("btn primario", app, "Abrir no app"));
+  var fonte = Ponte.urlSegura(item.fonte);
+  if (fonte) linha.appendChild(botao("btn", fonte, "Fonte: " + hostDe(fonte)));
+  return linha;
+}
+function topo(item, completo) {
+  var l = el("div", "linha-topo");
+  var t = el("span", "tipo", ROTULO[item.tipo] || item.tipo); t.setAttribute("data-tipo", item.tipo);
+  l.appendChild(t);
+  var d = dataBr(item.data); if (d) l.appendChild(el("span", "", d));
+  if (item.escopo) l.appendChild(el("span", "", item.escopo));
+  if (item.preprint) l.appendChild(el("span", "selo", "Preprint, sem revisão por pares"));
+  return l;
+}
+function rodapeAviso(aviso, extras) {
+  var r = el("footer", "rodape");
+  (extras || []).forEach(function (x) { r.appendChild(el("p", "", x)); });
+  if (aviso) r.appendChild(el("p", "", aviso));
+  return r;
+}

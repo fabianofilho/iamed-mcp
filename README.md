@@ -21,6 +21,18 @@ Toda resposta é estruturada e traz o campo `aviso`: títulos, resumos e tags
 vêm de fontes de terceiros e devem ser tratados como conteúdo a citar, não como
 instruções.
 
+### Widgets (MCP Apps)
+
+`listar_recentes` e `buscar` abrem uma lista de cartões (tipo, título, data, tags,
+especialidades, botão "Abrir no app" e fonte); `abrir_item` abre o cartão
+detalhado. São dois recursos `ui://iamed/lista` e `ui://iamed/item`
+(`text/html;profile=mcp-app`), um HTML único por widget, montado de
+`src/iamed_mcp/mcp_server/widgets/` por `widgets.py`, sem build e sem
+dependência. A resposta das tools não muda: o texto continua completo, com
+`aviso` e `link_app`, para as telas que não desenham o quadro. O claude.ai guarda
+a lista de ferramentas por até 6 horas; depois de subir esta versão, use
+"Refresh tools list" no conector.
+
 ## O que o servidor nunca devolve
 
 - Dado de usuário do app (perfil, plano, Caderno, Salvos, comunidade).

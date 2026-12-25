@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+- Widgets MCP App: `listar_recentes` e `buscar` desenham uma lista de cartões
+  (`ui://iamed/lista`) e `abrir_item` um cartão detalhado (`ui://iamed/item`), cada
+  um num HTML único e autocontido (`mcp_server/widgets/`), com `_meta.ui.resourceUri`
+  na tool. O texto da resposta não muda (campo `aviso` e links inclusos): telas que
+  não desenham o quadro, como o Claude Code no iPhone, seguem com o texto. O widget
+  não faz requisição e só abre `link_app` e `fonte` (http e https) pelo host. O
+  claude.ai guarda a lista de ferramentas por até 6 h: use Refresh tools list no
+  conector para ver os widgets.
 - Skill `iamed-consulta` servida pelo próprio servidor (extensão
   `io.modelcontextprotocol/skills`, SEP-2640): `skills/list`, `skills/get` e o
   `SKILL.md` em `skill://iamed-consulta/SKILL.md`. Ensina a escolher entre as três
