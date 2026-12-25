@@ -1,0 +1,53 @@
+"""Widgets MCP App: um HTML único e autocontido por widget.
+
+O sandbox do host não deixa o HTML buscar nada fora, então o CSS e o JS vão
+dentro do próprio arquivo, e a marca vai em data URI (o icone.svg do servidor,
+sem redesenhar). Os fontes ficam em ``widgets/`` (base.css, ponte.js, lista.js,
+item.js e os dois HTML); aqui eles são montados uma vez. Os widgets só mostram
+o que a tool devolveu: não fazem requisição e não escrevem nada.
+"""
+
+from __future__ import annotations
+
+import base64
+import re
+from functools import cache
+from pathlib import Path
+
+PASTA = Path(__file__).parent / "widgets"
+MIME = "text/html;profile=mcp-app"
+URI_LISTA = "ui://iamed/lista"
+URI_ITEM = "ui://iamed/item"
+# Os hosts buscam o recurso a cada conversa: manter bem abaixo disto.
+ORCAMENTO = 256 * 1024
+
+_ARQUIVOS = {URI_LISTA: "lista", URI_ITEM: "item"}
+
+
+def meta_da_tool(uri: str) -> dict[str, object]:
+    """`_meta` da tool que aponta para o widget (chave nova e a legada, para hosts antigos)."""
+    return {"ui": {"resourceUri": uri}, "ui/resourceUri": uri}
+
+
+def _marca() -> str:
+    svg = (Path(__file__).parent / "icone.svg").read_bytes()
+    return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
+
+
+@cache
+def html(uri: str) -> str:
+    """O HTML do widget `uri`, com estilo, script e marca embutidos."""
+    nome = _ARQUIVOS[uri]
+    estilo = (PASTA / "base.css").read_text(encoding="utf-8")
+    script = (PASTA / "ponte.js").read_text(encoding="utf-8").replace("__MARCA__", _marca())
+    script += "\n" + (PASTA / f"{nome}.js").read_text(encoding="utf-8")
+    # O JS vai dentro de <script>: o parser nunca pode ver o fechamento da tag nem "<!--".
+    script = re.sub(r"</script", r"<\\/script", script, flags=re.IGNORECASE).replace(
+        "<!--", "<\\!--"
+    )
+    estilo = re.sub(r"</style", r"<\\/style", estilo, flags=re.IGNORECASE)
+    pagina = (PASTA / f"{nome}.html").read_text(encoding="utf-8")
+    pagina = pagina.replace("/*__STYLE__*/", estilo).replace("/*__SCRIPT__*/", script)
+    if len(pagina.encode()) > ORCAMENTO:
+        raise RuntimeError(f"widget {nome} passou do orçamento de {ORCAMENTO} bytes")
+    return pagina

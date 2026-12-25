@@ -1,0 +1,60 @@
+:root {
+  --bg: #ffffff; --bg2: #f3f8f5; --fg: #0f1f18; --fg2: #52685d; --borda: #cfe0d7;
+  --botao: #e3efe9; --acento: #047857; --acento-fg: #ffffff; --chip: #e3efe9;
+  --aviso-bg: #fff4d6; --aviso-fg: #7a4b00;
+  --t-artigo: #1d4ed8; --t-news: #b45309; --t-episodio: #7c3aed; --t-aula: #047857;
+  --t-evento: #be185d; --t-conferencias: #be185d; --t-repo: #475569;
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12211b; --bg2: #172b22; --fg: #e8f1ec; --fg2: #8fa89c; --borda: #2c4b3d;
+    --botao: #223a30; --acento: #2fcf8f; --acento-fg: #06251a; --chip: #223a30;
+    --aviso-bg: #4d3b10; --aviso-fg: #ffd97a;
+    --t-artigo: #93b4ff; --t-news: #fbbf77; --t-episodio: #c4a8ff; --t-aula: #6ee7b7;
+    --t-evento: #f9a8d4; --t-conferencias: #f9a8d4; --t-repo: #b6c2d1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12211b; --bg2: #172b22; --fg: #e8f1ec; --fg2: #8fa89c; --borda: #2c4b3d;
+  --botao: #223a30; --acento: #2fcf8f; --acento-fg: #06251a; --chip: #223a30;
+  --aviso-bg: #4d3b10; --aviso-fg: #ffd97a;
+  --t-artigo: #93b4ff; --t-news: #fbbf77; --t-episodio: #c4a8ff; --t-aula: #6ee7b7;
+  --t-evento: #f9a8d4; --t-conferencias: #f9a8d4; --t-repo: #b6c2d1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+body { font: 13px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; min-width: 280px; }
+.cartao { border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; background: var(--bg); }
+.cabeca { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
+.cabeca .marca { width: 18px; height: 18px; flex: 0 0 auto; }
+.cabeca .titulo { font-weight: 600; font-size: 14px; }
+.cabeca .meta { margin-left: auto; color: var(--fg2); font-size: 12px; }
+.aviso-vazio { padding: 28px 16px; text-align: center; color: var(--fg2); }
+.aviso-vazio .titulo { display: block; color: var(--fg); font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+[hidden] { display: none !important; }
+.item { padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+.item:last-child { border-bottom: 0; }
+.linha-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; font-size: 12px; color: var(--fg2); }
+.tipo { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+.tipo[data-tipo="artigo"] { color: var(--t-artigo); }
+.tipo[data-tipo="news"] { color: var(--t-news); }
+.tipo[data-tipo="episodio"] { color: var(--t-episodio); }
+.tipo[data-tipo="aula"] { color: var(--t-aula); }
+.tipo[data-tipo="evento"], .tipo[data-tipo="conferencias"] { color: var(--t-evento); }
+.tipo[data-tipo="repo"] { color: var(--t-repo); }
+.selo { padding: 1px 7px; border-radius: 999px; background: var(--aviso-bg); color: var(--aviso-fg); font-size: 11px; font-weight: 600; }
+.nome { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.resumo { margin: 0 0 6px; color: var(--fg2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.chip { padding: 1px 8px; border-radius: 999px; background: var(--chip); font-size: 11px; overflow-wrap: anywhere; }
+.chip.esp { border: 1px solid var(--borda); background: transparent; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--botao); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer; }
+.btn.primario { background: var(--acento); color: var(--acento-fg); font-weight: 600; }
+.rodape { padding: 8px 14px; border-top: 1px solid var(--borda); background: var(--bg2); color: var(--fg2); font-size: 11px; }
+.rodape p { margin: 0 0 2px; }
+.rodape p:last-child { margin: 0; }

@@ -38,6 +38,7 @@ from iamed_mcp.mcp_server.limite import (
 from iamed_mcp.mcp_server.login import LoginSupabase
 from iamed_mcp.mcp_server.skills import ExtensaoSkills
 from iamed_mcp.mcp_server.skills import carregar as carregar_skills
+from iamed_mcp.mcp_server.widgets import MIME, URI_ITEM, URI_LISTA, html, meta_da_tool
 from iamed_mcp.saida import (
     AVISO,
     ItemCompleto,
@@ -226,7 +227,33 @@ def _registrar(tool: str, inicio: float, resultado: str, **campos: Any) -> None:
 TipoParam = Literal["artigo", "news", "episodio", "aula", "evento", "conferencias", "repo"]
 
 
-@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE)
+@mcp.resource(
+    URI_LISTA,
+    name="lista_de_cartoes",
+    title="Lista de itens do IA.med",
+    description=(
+        "Cartões com tipo, título, data, tags, especialidades, link no app e fonte (MCP App)."
+    ),
+    mime_type=MIME,
+    icons=ICONE,
+)
+def widget_lista() -> str:
+    return html(URI_LISTA)
+
+
+@mcp.resource(
+    URI_ITEM,
+    name="cartao_do_item",
+    title="Item do IA.med",
+    description="Cartão detalhado de um item, com link no app e fonte (MCP App).",
+    mime_type=MIME,
+    icons=ICONE,
+)
+def widget_item() -> str:
+    return html(URI_ITEM)
+
+
+@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE, meta=meta_da_tool(URI_LISTA))
 async def listar_recentes(
     tipos: Annotated[list[TipoParam] | None, Field(max_length=7)] = None,
     dias: Annotated[int, Field(ge=1, le=365)] = 14,
@@ -295,7 +322,7 @@ async def listar_recentes(
     return resposta
 
 
-@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE)
+@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE, meta=meta_da_tool(URI_LISTA))
 async def buscar(
     tema: Annotated[str, Field(min_length=2, max_length=200)],
     tipos: Annotated[list[TipoParam] | None, Field(max_length=7)] = None,
@@ -353,7 +380,7 @@ async def buscar(
     return resposta
 
 
-@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE)
+@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE, meta=meta_da_tool(URI_ITEM))
 async def abrir_item(id: Annotated[str, Field(min_length=1, max_length=64)]) -> RespostaItem:
     """Abre um item da base do IA.med pelo id (de listar_recentes ou buscar).
 

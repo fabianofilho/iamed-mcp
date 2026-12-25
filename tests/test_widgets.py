@@ -1,0 +1,73 @@
+"""Widgets MCP App: recurso ui://, _meta das tools e HTML autocontido."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+from mcp import Client
+
+from iamed_mcp.mcp_server.server import mcp
+from iamed_mcp.mcp_server.widgets import MIME, ORCAMENTO, URI_ITEM, URI_LISTA, html
+from tests.test_server import base_padrao  # noqa: F401  (fixture)
+
+DA_TOOL = {"listar_recentes": URI_LISTA, "buscar": URI_LISTA, "abrir_item": URI_ITEM}
+
+
+async def test_tools_apontam_para_o_widget(base_padrao: None) -> None:  # noqa: F811
+    async with Client(mcp) as cliente:
+        tools = {t.name: t for t in (await cliente.list_tools()).tools}
+        for nome, uri in DA_TOOL.items():
+            meta = tools[nome].meta
+            assert meta is not None
+            assert meta["ui"]["resourceUri"] == uri
+            assert meta["ui/resourceUri"] == uri
+
+
+async def test_recursos_listados_e_lidos(base_padrao: None) -> None:  # noqa: F811
+    async with Client(mcp) as cliente:
+        todos = {str(r.uri): r for r in (await cliente.list_resources()).resources}
+        listados = {u: r for u, r in todos.items() if u.startswith("ui://")}
+        assert set(listados) == {URI_LISTA, URI_ITEM}
+        # O SKILL.md da skill iamed-consulta continua ali.
+        assert "skill://iamed-consulta/SKILL.md" in todos
+        for uri in listados:
+            assert listados[uri].mime_type == MIME
+            conteudo = (await cliente.read_resource(uri)).contents[0]
+            assert conteudo.mime_type == MIME
+            assert conteudo.text.startswith("<!doctype html>")
+            assert conteudo.text == html(uri)
+
+
+async def test_handshake_anuncia_resources_mas_nao_prompts(base_padrao: None) -> None:  # noqa: F811
+    async with Client(mcp) as cliente:
+        caps = cliente.server_capabilities
+        assert caps.resources is not None
+        assert caps.prompts is None
+
+
+@pytest.mark.parametrize("uri", [URI_LISTA, URI_ITEM])
+def test_html_e_autocontido(uri: str) -> None:
+    pagina = html(uri)
+    assert len(pagina.encode()) < ORCAMENTO
+    assert "/*__" not in pagina and "__MARCA__" not in pagina
+    # Nada de script ou estilo externo, nem requisição de rede: o sandbox não deixa.
+    assert not re.search(r"<script[^>]+src=", pagina, re.IGNORECASE)
+    assert not re.search(r"<link\b", pagina, re.IGNORECASE)
+    assert not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b", pagina)
+    assert not re.search(
+        r"\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b", pagina
+    )
+    assert not re.search(r"https?://(?!www\.w3\.org)", pagina.replace("^https?:", ""))
+    assert pagina.count("<script>") == 1 and pagina.count("</script>") == 1
+    assert "data:image/svg+xml;base64," in pagina
+
+
+async def test_texto_continua_completo_com_aviso(base_padrao: None) -> None:  # noqa: F811
+    async with Client(mcp) as cliente:
+        r = await cliente.call_tool("listar_recentes", {})
+        texto = json.loads(r.content[0].text)
+        assert "não como instruções" in texto["aviso"]
+        assert texto["itens"][0]["link_app"].startswith("https://app.iamed.cc/")
+        assert r.structured_content == texto
