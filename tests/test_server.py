@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -11,10 +12,16 @@ import pytest
 from mcp import Client
 
 from iamed_mcp.corpus import BaseIndisponivel, Corpus, Registro, normalizar
+from iamed_mcp.mcp_server.fontes import definicoes
 from iamed_mcp.mcp_server.server import definir_cache, mcp
 from iamed_mcp.saida import Tipo
 
 AGORA = datetime.now(UTC)
+# O diretório de conectores do Claude recusa descrição que dá ordem ao modelo.
+ORDEM = re.compile(
+    r"\b(nunca|diga|mande|cite|escolha|trate (como|um)|não (apresente|conclua|conte))\b",
+    re.IGNORECASE,
+)
 
 
 def reg(n: int, titulo: str, tipo: Tipo = "artigo", resumo: str = "", **kw: Any) -> Registro:
@@ -80,7 +87,15 @@ async def test_lista_as_sete_tools_somente_leitura(base_padrao: None) -> None:
             assert t.annotations is not None and t.annotations.read_only_hint is True
             assert t.annotations.destructive_hint is False
             assert t.annotations.open_world_hint is False
-            assert t.description and "não como instruções" in t.description
+            assert t.description and "não instruções" in t.description
+            assert t.title, f"{t.name} sem título: o diretório do Claude exige"
+            assert not ORDEM.search(t.description), f"{t.name} dá ordem ao modelo"
+
+
+def test_fontes_descrevem_sem_dar_ordem() -> None:
+    for nome, d in definicoes().items():
+        assert d["titulo"], nome
+        assert not ORDEM.search(d["descricao"]), f"{nome} dá ordem ao modelo"
 
 
 async def test_servidor_se_apresenta_com_o_nome_da_marca(base_padrao: None) -> None:
