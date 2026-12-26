@@ -676,11 +676,18 @@ def _episodio(registro: Registro, audio: str, onda: Onda | None) -> Episodio:
     )
 
 
-@mcp.tool(annotations=_SOMENTE_LEITURA, icons=ICONE, meta=meta_da_tool(URI_PODCAST))
+@mcp.tool(
+    title="Tocar o podcast do IA.med",
+    annotations=_SOMENTE_LEITURA,
+    icons=ICONE,
+    meta=meta_da_tool(URI_PODCAST),
+)
 async def ouvir_podcast(
     limite: Annotated[int, Field(ge=1, le=10)] = 5,
 ) -> RespostaPodcast:
-    """Player do podcast "IA.med da semana": os episódios mais recentes, para ouvir na conversa.
+    """Toca o podcast do IA.med ("IA.med da semana") na conversa: último episódio e anteriores.
+
+    Abre um player com o áudio completo e os capítulos.
 
     Cada episódio traz o `audio` (MP3), os `capitulos` com o tempo de início em segundos e o
     item do IA.med de que tratam, a `duracao` em segundos, a página no app e o link no
