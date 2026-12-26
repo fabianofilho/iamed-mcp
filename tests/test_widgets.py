@@ -19,6 +19,7 @@ from iamed_mcp.mcp_server.widgets import (
     URI_ITEM,
     URI_LISTA,
     URI_PARECIDOS,
+    URI_PODCAST,
     URI_SEMANA,
     html,
 )
@@ -31,6 +32,7 @@ DA_TOOL = {
     "agenda_eventos": URI_AGENDA,
     "resumo_da_semana": URI_SEMANA,
     "itens_parecidos": URI_PARECIDOS,
+    "ouvir_podcast": URI_PODCAST,
 }
 
 

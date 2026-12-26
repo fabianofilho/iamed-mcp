@@ -217,6 +217,36 @@ class RespostaParecidos(BaseModel):
     aviso: str
 
 
+class Capitulo(BaseModel):
+    """Um trecho do episódio, com o item do IA.med de que ele trata."""
+
+    inicio: int
+    titulo: str
+    link_app: str | None
+
+
+class Episodio(BaseModel):
+    """Um episódio do podcast do IA.med, com o áudio."""
+
+    id: str
+    titulo: str
+    resumo: str
+    data: str | None
+    audio: str
+    link_app: str
+    spotify: str | None
+    capitulos: list[Capitulo]
+
+
+class RespostaPodcast(BaseModel):
+    """Resposta de ouvir_podcast."""
+
+    episodios: list[Episodio]
+    total: int
+    atualizado_em: str | None
+    aviso: str
+
+
 class RespostaItem(BaseModel):
     """Resposta de abrir_item."""
 

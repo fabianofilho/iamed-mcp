@@ -64,7 +64,7 @@ def base_padrao() -> None:
     )
 
 
-async def test_lista_as_seis_tools_somente_leitura(base_padrao: None) -> None:
+async def test_lista_as_sete_tools_somente_leitura(base_padrao: None) -> None:
     async with Client(mcp) as cliente:
         tools = (await cliente.list_tools()).tools
         assert {t.name for t in tools} == {
@@ -74,6 +74,7 @@ async def test_lista_as_seis_tools_somente_leitura(base_padrao: None) -> None:
             "agenda_eventos",
             "resumo_da_semana",
             "itens_parecidos",
+            "ouvir_podcast",
         }
         for t in tools:
             assert t.annotations is not None and t.annotations.read_only_hint is True
