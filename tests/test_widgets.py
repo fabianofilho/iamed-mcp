@@ -113,3 +113,43 @@ def test_data_do_cartao(iso: str, esperado: str) -> None:
     script = f"{funcao.group(0)}\nprocess.stdout.write(dataBr({json.dumps(iso)}));"
     saida = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert saida.stdout == esperado
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")
+def test_lista_longa_abre_em_partes() -> None:
+    """O Claude corta cartão alto demais: 3 à mostra e um botão que abre mais 5."""
+    ponte = (PASTA / "ponte.js").read_text(encoding="utf-8")
+    funcao = ponte[ponte.index("function emPartes") : ponte.index("function dataBr(")]
+    js = (
+        """
+    function no() { return { dataset: {}, filhos: [], ouve: null,
+      append(n) { n.pai = this; this.filhos.push(n); },
+      insertBefore(n, r) { this.filhos.splice(this.filhos.indexOf(r), 0, n); },
+      remove() { this.pai.filhos.splice(this.pai.filhos.indexOf(this), 1); },
+      addEventListener(_t, f) { this.ouve = f; } }; }
+    function el() { return no(); }
+    """
+        + funcao
+        + """
+    function passos(total) {
+      var corpo = no(), visto = [], lista = Array.from({ length: total }, (_, i) => i);
+      emPartes(corpo, lista, function (r) { return { item: r }; });
+      for (;;) {
+        var itens = corpo.filhos.filter((n) => 'item' in n).map((n) => n.item);
+        if (itens.join() !== lista.slice(0, itens.length).join()) throw new Error('fora de ordem');
+        var botao = corpo.filhos.find((n) => !('item' in n));
+        visto.push([itens.length, botao ? botao.textContent : null]);
+        if (!botao) return visto;
+        botao.ouve();
+      }
+    }
+    console.log(JSON.stringify([0, 2, 3, 10].map(passos)));
+    """
+    )
+    saida = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout
+    assert json.loads(saida) == [
+        [[0, None]],
+        [[2, None]],
+        [[3, None]],
+        [[3, "Ver mais 5 de 7"], [8, "Ver mais 2"], [10, None]],
+    ]

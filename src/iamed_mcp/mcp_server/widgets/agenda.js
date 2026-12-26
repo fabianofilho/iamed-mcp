@@ -26,11 +26,12 @@ function desenhar(estado) {
   raiz.appendChild(cabeca("Agenda de IA na medicina", d.total + (d.total === 1 ? " data" : " datas") + (d.pagina > 1 ? ", página " + d.pagina : "")));
   if (!d.itens.length) raiz.appendChild(vazio("Nenhum evento no período", "Peça mais dias à frente."));
   var hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }), mes = "";
-  d.itens.forEach(function (item) {
+  emPartes(raiz, d.itens, function (item) {
+    var parte = document.createDocumentFragment();
     var dia = item.data ? diaDe(item.data) : "";
     if (dia.slice(0, 7) !== mes) {
       mes = dia.slice(0, 7);
-      raiz.appendChild(el("h2", "faixa-titulo", parteDoDia(dia, { month: "long", year: "numeric" })));
+      parte.appendChild(el("h2", "faixa-titulo", parteDoDia(dia, { month: "long", year: "numeric" })));
     }
     var c = el("section", "item evento"); c.setAttribute("data-testid", "evento");
     var q = el("div", "quando");
@@ -47,7 +48,8 @@ function desenhar(estado) {
     if (item.resumo) corpo.appendChild(el("p", "resumo", item.resumo));
     corpo.appendChild(acoes(item));
     c.appendChild(corpo);
-    raiz.appendChild(c);
+    parte.appendChild(c);
+    return parte;
   });
   var extras = ["Evento: dia em que começa. Envio de trabalhos: prazo da conferência, que acontece depois. Confira na fonte antes de se programar."];
   if (d.tem_mais) extras.push("Há mais eventos: peça a próxima página.");
