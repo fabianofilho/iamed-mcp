@@ -30,8 +30,9 @@ def meta_da_tool(uri: str) -> dict[str, object]:
 
 
 def _marca() -> str:
-    svg = (Path(__file__).parent / "icone.svg").read_bytes()
-    return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
+    """O símbolo da IA.med: a imagem da marca (a mesma dos outros conectores), sem redesenhar."""
+    png = (PASTA / "marca.png").read_bytes()
+    return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
 @cache
