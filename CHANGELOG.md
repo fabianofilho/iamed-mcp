@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+- `buscar` acha termo médico pelo equivalente em português ou inglês ("stroke" acha "AVC",
+  "uti" acha "terapia intensiva"), pelos grupos de `sinonimos.py`. Um grupo conta um critério
+  só por item, com o peso de antes; entre expressões que se atravessam no tema, fica a mais
+  longa ("ensaio clínico randomizado" não vira "ensaio clínico").
 - Cartões: em conferência, a data aparece como "prazo de envio". Na base ela é o prazo para enviar
   trabalho, e o cartão a mostrava como se fosse o dia do congresso.
 - Três tools novas, somente leitura, cada uma com o seu cartão: `agenda_eventos` (só o que ainda vai

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from iamed_mcp.busca import buscar, listar, termos
+import pytest
+
+from iamed_mcp.busca import buscar, criterios, listar, termos
 from iamed_mcp.corpus import Corpus, Registro, normalizar
 from iamed_mcp.saida import Tipo
+from iamed_mcp.sinonimos import GRUPOS
 
 AGORA = datetime(2026, 10, 16, 12, 0, tzinfo=UTC)
 _contador = 0
@@ -201,3 +204,132 @@ def test_buscar_respeita_dias_e_especialidade() -> None:
 def test_buscar_empate_mais_novo_primeiro() -> None:
     c = corpus(reg("Sepse A", 200), reg("Sepse B", 150))
     assert _buscar(c, "sepse") == ["Sepse B", "Sepse A"]
+
+
+# --- termos equivalentes em português e inglês --------------------------------
+
+
+def test_buscar_ingles_acha_portugues_e_vice_versa() -> None:
+    c = corpus(reg("AVC em idosos"), reg("Stroke care"), reg("Outra coisa"))
+    assert _buscar(c, "stroke") == ["AVC em idosos", "Stroke care"]
+    assert _buscar(c, "avc") == ["AVC em idosos", "Stroke care"]
+    c = corpus(reg("Sepse no Brasil"), reg("Sepsis severity score"), reg("Gripe"))
+    assert _buscar(c, "sepsis") == ["Sepse no Brasil", "Sepsis severity score"]
+    assert _buscar(c, "sepse") == ["Sepse no Brasil", "Sepsis severity score"]
+
+
+def test_buscar_sigla_acha_nome_por_extenso() -> None:
+    c = corpus(
+        reg("UTI neonatal"),
+        reg("Unidade de terapia intensiva"),
+        reg("ICU readmission"),
+        reg("Utilização de dados"),
+    )
+    esperado = ["UTI neonatal", "Unidade de terapia intensiva", "ICU readmission"]
+    assert _buscar(c, "uti") == esperado
+    assert _buscar(c, "terapia intensiva") == esperado
+    assert _buscar(c, "icu") == esperado
+
+
+def test_buscar_expressao_casa_com_hifen() -> None:
+    # "Raio laser" tem "raio", mas não é raio x: só a expressão inteira conta.
+    c = corpus(reg("Raio-x do tórax"), reg("X-ray in the ER"), reg("Raio laser"), reg("Tomografia"))
+    assert _buscar(c, "raio x") == ["Raio-x do tórax", "X-ray in the ER"]
+    assert _buscar(c, "raio-x") == ["Raio-x do tórax", "X-ray in the ER"]
+
+
+def test_buscar_plural_no_tema_e_no_item() -> None:
+    c = corpus(reg("Sepse"), reg("Sepsis"), reg("Ensaio clínico"), reg("Clinical trials"))
+    assert _buscar(c, "sepses") == ["Sepse", "Sepsis"]
+    assert _buscar(c, "ensaios clínicos") == ["Ensaio clínico", "Clinical trials"]
+
+
+def test_buscar_duas_formas_no_item_valem_um_criterio() -> None:
+    assert len(criterios("avc e stroke")) == 1
+    assert len(criterios("avc e avc")) == 1
+    # Com um critério só, o item antigo fica atrás do recente. Se "AVC (stroke)" valesse
+    # dois critérios no título, ele viria primeiro.
+    c = corpus(reg("AVC (stroke)", 100), reg("AVC", 1))
+    assert _buscar(c, "stroke") == ["AVC", "AVC (stroke)"]
+
+
+def test_buscar_tema_com_dois_grupos() -> None:
+    c = corpus(reg("AVC em idosos"), reg("AVC em crianças"), reg("Queda no idoso"), reg("Gripe"))
+    assert _buscar(c, "stroke em idosos") == ["AVC em idosos", "AVC em crianças", "Queda no idoso"]
+
+
+def test_buscar_grupo_mais_palavra_comum() -> None:
+    # O grupo vale um critério e a palavra que sobra, outro: quem casa os dois vem primeiro.
+    c = corpus(reg("AVC isquêmico"), reg("AVC hemorrágico"), reg("Derrame hemorrágico"))
+    assert _buscar(c, "stroke") == ["AVC isquêmico", "AVC hemorrágico"]
+    assert _buscar(c, "stroke hemorrágico") == [
+        "AVC hemorrágico",
+        "AVC isquêmico",
+        "Derrame hemorrágico",
+    ]
+
+
+def test_buscar_expressao_mais_longa_ganha() -> None:
+    c = corpus(
+        reg("Randomized controlled trial"),
+        reg("Ensaio clínico fase 3"),
+        reg("Ensaio randomizado"),
+    )
+    assert len(criterios("ensaio clínico randomizado")) == 1
+    assert _buscar(c, "ensaio clínico randomizado") == [
+        "Randomized controlled trial",
+        "Ensaio randomizado",
+    ]
+    assert len(criterios("ensaio clínico")) == 1
+    # O contrário não vale: quem busca ensaio clínico também quer os randomizados.
+    assert _buscar(c, "ensaio clínico") == [
+        "Randomized controlled trial",
+        "Ensaio clínico fase 3",
+        "Ensaio randomizado",
+    ]
+
+
+def test_buscar_tema_sem_grupo_igual_antes() -> None:
+    # Sem expressão de grupo no tema, os critérios são os de sempre: um por termo.
+    assert [p.pattern for p in criterios("pneumonia no tórax")] == [r"\bpneumonia", r"\btorax"]
+    c = corpus(reg("Pneumonia no tórax"), reg("Pneumonia"), reg("Dor no tórax"), reg("Gripe"))
+    assert _buscar(c, "pneumonia no tórax") == ["Pneumonia no tórax", "Pneumonia", "Dor no tórax"]
+
+
+# --- a lista de grupos -------------------------------------------------------
+
+
+def test_grupos_normalizados_e_sem_hifen() -> None:
+    for grupo in GRUPOS:
+        for expressao in grupo:
+            assert expressao == normalizar(expressao)
+            assert "-" not in expressao
+
+
+def test_grupos_sem_repeticao() -> None:
+    dono: dict[str, int] = {}
+    for i, grupo in enumerate(GRUPOS):
+        assert len(grupo) >= 2
+        for expressao in grupo:
+            assert dono.setdefault(expressao, i) == i
+
+
+_SIGLAS_COM_MAIS_DE_UM_SENTIDO = [
+    "ic",
+    "hf",
+    "rm",
+    "tc",
+    "pa",
+    "mi",
+    "us",
+    "ct",
+    "ed",
+    "ra",
+    "dl",
+    "af",
+]
+
+
+@pytest.mark.parametrize("sigla", _SIGLAS_COM_MAIS_DE_UM_SENTIDO)
+def test_sigla_ambigua_nao_entra_sozinha(sigla: str) -> None:
+    assert all(sigla not in grupo for grupo in GRUPOS)
