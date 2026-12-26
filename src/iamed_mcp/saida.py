@@ -235,6 +235,8 @@ class Episodio(BaseModel):
     audio: str
     link_app: str
     spotify: str | None
+    duracao: int | None
+    onda: str | None
     capitulos: list[Capitulo]
 
 

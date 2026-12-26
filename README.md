@@ -19,7 +19,7 @@ página no app e a fonte original.
 | `agenda_eventos` | Próximos eventos e prazos de submissão de conferências, de hoje até 365 dias à frente (padrão 180), do mais perto ao mais longe, com filtro de escopo. |
 | `resumo_da_semana` | O que saiu nos últimos dias (1 a 31, padrão 7), agrupado por tipo, com o total de cada um, e os eventos que vêm. Conta pela data de publicação. |
 | `itens_parecidos` | A partir de um item, outros com palavras em comum no título e no resumo, dizendo quais são. Sem LLM; não acha sinônimo nem tradução. |
-| `ouvir_podcast` | Player do "IA.med da semana" (1 a 10 episódios, padrão 5), com capítulos que pulam o áudio para o tempo. Aberto a qualquer conta: os episódios também estão no Spotify. |
+| `ouvir_podcast` | Player do "IA.med da semana" (1 a 10 episódios, padrão 5), com a capa, a onda sonora real (tirada do MP3 por `onda.py`) e capítulos que pulam o áudio para o tempo. Aberto a qualquer conta: os episódios também estão no Spotify. |
 
 Toda resposta é estruturada e traz o campo `aviso`: títulos, resumos e tags
 vêm de fontes de terceiros e devem ser tratados como conteúdo a citar, não como
