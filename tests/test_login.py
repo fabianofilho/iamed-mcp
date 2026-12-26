@@ -186,6 +186,7 @@ def test_metadata_fica_dentro_do_prefixo_e_sem_login() -> None:
     status, _, corpo, chegou = _chamar(login, "/.well-known/oauth-protected-resource")
     assert status == 200 and chegou == []
     assert corpo["resource"] == RECURSO and corpo["authorization_servers"] == [EMISSOR]
+    assert corpo["resource_name"] == "IA.med MCP"
     assert login.url_metadata == "https://host.exemplo/iamed/.well-known/oauth-protected-resource"
 
 

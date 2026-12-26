@@ -39,7 +39,7 @@ from iamed_mcp.mcp_server.limite import (
     origem_da_requisicao,
     zerar_ultimo_octeto,
 )
-from iamed_mcp.mcp_server.login import LoginSupabase
+from iamed_mcp.mcp_server.login import NOME, LoginSupabase
 from iamed_mcp.mcp_server.skills import ExtensaoSkills
 from iamed_mcp.mcp_server.skills import carregar as carregar_skills
 from iamed_mcp.mcp_server.widgets import (
@@ -116,7 +116,10 @@ ICONE = [
 ]
 
 mcp = MCPServer(
-    "iamed-mcp",
+    # O aplicativo sugere este nome ao adicionar o conector; "iamed-mcp" virava "Iamed MCP".
+    NOME,
+    title=NOME,
+    website_url="https://iamed.cc/mcps",
     icons=ICONE,
     version="0.1.0",
     instructions=(
