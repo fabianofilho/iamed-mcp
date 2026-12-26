@@ -366,6 +366,7 @@ async def buscar(
     """Busca na base do IA.med por tema, em título, resumo e tags.
 
     Não depende de acento ("etica" acha "Ética") e aceita singular ou plural.
+    Termos médicos equivalentes em português e inglês contam juntos ("sepse" acha "sepsis").
     Termo no título pesa mais que no resumo, e o mais recente ganha um pouco. Palavras
     genéricas como "IA", "saúde" e "medicina" não contam (a base inteira é IA na
     medicina). Cada item traz `link_app` e `fonte`, como em listar_recentes.

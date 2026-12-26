@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from iamed_mcp.corpus import Corpus, Registro, normalizar
 from iamed_mcp.saida import Tipo
+from iamed_mcp.sinonimos import GRUPOS
 
 POUCOS_CLASSIFICADOS = 5
 RECENCIA_DIAS = 90
@@ -65,6 +66,59 @@ def _padrao(termo: str) -> re.Pattern[str]:
     if len(termo) <= 3:
         return re.compile(rf"\b{re.escape(termo)}s?\b")
     return re.compile(rf"\b{re.escape(termo)}")
+
+
+# Entre duas palavras de uma expressão: qualquer coisa que não seja letra nem número,
+# então "raio x" casa com "raio-x".
+_ENTRE_PALAVRAS = r"[^a-z0-9]+"
+
+
+def _palavras_inteiras(expressao: str) -> str:
+    """Cada palavra da expressão inteira, com "s" opcional no fim."""
+    return _ENTRE_PALAVRAS.join(rf"\b{re.escape(p)}s?\b" for p in expressao.split())
+
+
+def _padrao_do_grupo(grupo: tuple[str, ...]) -> re.Pattern[str]:
+    """Casa com qualquer expressão do grupo: de uma palavra pela regra de `_padrao`, de mais
+    de uma pela de `_palavras_inteiras`.
+    """
+    partes = [_padrao(e).pattern if " " not in e else _palavras_inteiras(e) for e in grupo]
+    return re.compile("|".join(f"(?:{parte})" for parte in partes))
+
+
+# Montados uma vez, na carga do módulo: o padrão que casa cada grupo na base e o que acha
+# cada expressão dele no tema.
+_PADROES_DE_GRUPO: tuple[re.Pattern[str], ...] = tuple(_padrao_do_grupo(g) for g in GRUPOS)
+_DETECTORES: tuple[tuple[re.Pattern[str], int], ...] = tuple(
+    (re.compile(_palavras_inteiras(e)), i) for i, g in enumerate(GRUPOS) for e in g
+)
+
+
+def criterios(tema: str) -> list[re.Pattern[str]]:
+    """Um padrão por grupo de termos equivalentes citado no tema, mais um por palavra que sobrou.
+
+    No tema, a expressão do grupo vale como palavras inteiras, com "s" opcional. Onde uma
+    expressão se atravessa com outra, fica a mais longa ("ensaio clinico randomizado" é o
+    grupo do ensaio randomizado, e não o do ensaio clinico), e cada grupo entra uma vez só.
+    """
+    texto = normalizar(tema)
+    # Começo, fim e grupo de cada expressão de grupo que aparece no tema.
+    achados: list[tuple[int, int, int]] = []
+    for detector, grupo in _DETECTORES:
+        achados.extend((m.start(), m.end(), grupo) for m in detector.finditer(texto))
+    achados.sort(key=lambda a: (a[0] - a[1], a[0]))  # a mais longa primeiro
+    grupos: list[int] = []
+    cobertos: list[tuple[int, int]] = []
+    for inicio, fim, grupo in achados:
+        if any(inicio < f and c < fim for c, f in cobertos):
+            continue
+        cobertos.append((inicio, fim))
+        if grupo not in grupos:
+            grupos.append(grupo)
+    # Tira do tema as expressões aceitas, do fim para o começo, para sobrarem só as palavras.
+    for inicio, fim in sorted(cobertos, reverse=True):
+        texto = texto[:inicio] + " " + texto[fim:]
+    return [_PADROES_DE_GRUPO[g] for g in grupos] + [_padrao(t) for t in termos(texto)]
 
 
 def _filtrar_especialidade(
@@ -223,7 +277,7 @@ def buscar(
 ) -> Pagina:
     """Itens que casam com o tema, do mais relevante para o menos."""
     avisos: list[str] = []
-    padroes = [_padrao(t) for t in termos(tema)]
+    padroes = criterios(tema)
     if not padroes:
         avisos.append(
             "O tema não tem palavras para buscar (só palavras genéricas como 'IA' ou "
