@@ -64,6 +64,9 @@ body { font: 13px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; min-wi
 .quando { flex: 0 0 40px; display: flex; flex-direction: column; align-items: center; color: var(--fg2); font-size: 11px; }
 .quando .numero { color: var(--acento); font-size: 22px; font-weight: 700; line-height: 1.1; }
 .falta { color: var(--fg); font-weight: 600; }
+.abrir-mais { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; background: var(--bg); color: var(--acento); font: inherit; font-weight: 600; cursor: pointer; }
+.abrir-mais:hover { background: var(--bg2); }
+.abrir-mais:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 .mais { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--borda); color: var(--fg2); font-size: 12px; }
 .origem { padding: 10px 14px; border-bottom: 1px solid var(--borda); background: var(--bg2); }
 .origem span { display: block; color: var(--fg2); font-size: 12px; }

@@ -51,7 +51,7 @@ body { font: 14px/1.45 var(--fonte); color: var(--fg); padding: 2px; }
 .selo.ruim { background: var(--ruim-bg); color: var(--ruim-fg); }
 .selo.aviso { background: var(--aviso-bg); color: var(--aviso-fg); }
 .selo.neutro { background: var(--neutro-bg); color: var(--neutro-fg); }
-.campos { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 2px 14px; }
+.campos { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 2px 14px; }
 .campo { display: flex; flex-direction: column; padding: 2px 0; min-width: 0; }
 .rot { color: var(--fg2); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
 .val { overflow-wrap: anywhere; }
@@ -65,6 +65,10 @@ body { font: 14px/1.45 var(--fonte); color: var(--fg); padding: 2px; }
 .pe { padding: 10px 14px; background: var(--bg2); border-top: 1px solid var(--borda); color: var(--fg2); font-size: 12px; }
 .pe .fonte { color: var(--fg); font-weight: 600; margin-bottom: 2px; }
 .link { color: var(--ok-fg); font-weight: 600; margin-right: 12px; }
+.trecho { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mais { min-height: 44px; padding: 10px 14px; border: 0; background: var(--bg); color: var(--ok-fg); font: inherit; font-weight: 600; cursor: pointer; }
+.mais:hover { background: var(--bg2); }
+.mais:focus-visible { outline: 2px solid var(--ok-fg); outline-offset: -3px; }
 .vazio { padding: 16px 14px; color: var(--fg2); }
 
 </style>
@@ -206,6 +210,24 @@ function cabecalho(titulo) {
   h.append(img, el('span', 'titulo', titulo));
   return h;
 }
+/** Põe a lista em partes: o Claude corta o cartão alto demais na conversa, e 20 itens abertos passam disso.
+ * Mostra os 3 primeiros e um botão que abre mais 5 por toque. */
+function emPartes(corpo, lista, desenharItem) {
+  var vistos = 0;
+  var botao = el('button', 'mais');
+  botao.type = 'button';
+  botao.dataset.testid = 'ver-mais';
+  function abrir(quantos) {
+    lista.slice(vistos, vistos + quantos).forEach(function (r) { corpo.insertBefore(desenharItem(r), botao); });
+    vistos = Math.min(vistos + quantos, lista.length);
+    var faltam = lista.length - vistos;
+    if (!faltam) { botao.remove(); return; }
+    botao.textContent = 'Ver mais ' + Math.min(5, faltam) + (faltam > 5 ? ' de ' + faltam : '');
+  }
+  corpo.append(botao);
+  abrir(3);
+  botao.addEventListener('click', function () { abrir(5); });
+}
 function faixa(texto, tipo) { return el('div', 'faixa ' + (tipo || ''), texto); }
 /** Resposta sem dado, que o conector único do IA.med (iamed-mcp) monta: convite para o plano ou fonte fora do ar. */
 function recado(r) {
@@ -225,9 +247,9 @@ function avisoParaPessoa(aviso, mostrados) {
   var quantos = mostrados === 1 ? 'só a primeira' : 'as ' + mostrados + ' primeiras';
   return [
     [/Casaram (\d+) resoluções e estão aqui .*?aumente 'limite' para ver mais\./,
-     'São $1 resoluções que casam com o tema, e o cartão mostra ' + quantos + '. Para ver mais, é só pedir.'],
+     'São $1 resoluções que casam com o tema, e o cartão traz ' + quantos + '. Para ver mais, é só pedir.'],
     [/Casaram (\d+) resoluções no período e estão aqui .*?encurte 'dias' para ver as demais\./,
-     'São $1 resoluções no período, e o cartão mostra ' + quantos + '. Para ver mais, é só pedir.'],
+     'São $1 resoluções no período, e o cartão traz ' + quantos + '. Para ver mais, é só pedir.'],
     [/A busca casa qualquer palavra do tema.*?'quantas tratam disso'\./,
      'O total conta as resoluções que citam qualquer palavra do tema, mesmo as que não tratam do assunto.'],
     [/Atenção: há resultado com suspensão marcada.*?confirme na URL oficial\./,
@@ -268,9 +290,8 @@ function cartaoResolucao(r, compacto) {
   l1.append(el('div', 'nome', 'Resolução CFM nº ' + r.identificador), selo);
   c.append(l1);
   var campos = el('div', 'campos');
-  // Na lista, número e ano já estão no título.
-  [compacto ? null : campo('Número', r.numero), compacto ? null : campo('Ano', r.ano),
-   campo('Publicada em', r.data_publicacao ? dataBR(r.data_publicacao) : 'data não extraída')].forEach(function (n) { if (n) campos.append(n); });
+  // Número e ano já estão no título.
+  campos.append(campo('Publicada em', r.data_publicacao ? dataBR(r.data_publicacao) : 'data não extraída'));
   c.append(campos);
   if (r.ementa) c.append(el('div', 'texto', r.ementa));
   if (r.nota_vigencia) c.append(el('span', 'chip aviso', 'Marcação no portal: ' + r.nota_vigencia));
@@ -283,7 +304,7 @@ function cartaoResolucao(r, compacto) {
     c.append(el('div', 'texto fraco', rev));
   }
   if (!compacto) {
-    if (r.trecho_relevante) c.append(el('div', 'texto fraco', 'Trecho: ' + r.trecho_relevante));
+    if (r.trecho_relevante) c.append(el('div', 'texto fraco trecho', 'Trecho: ' + r.trecho_relevante));
     else if (r.texto_completo_disponivel === false) c.append(el('span', 'chip', 'O texto integral não foi baixado: a busca viu só a ementa. Abra a fonte antes de afirmar o que a norma diz.'));
     else c.append(el('span', 'chip', 'O termo não aparece no texto, mas isso não prova que a norma não trate do assunto.'));
   }
@@ -313,12 +334,12 @@ function desenhar(d) {
       ? 'Nenhuma resolução datada no período, mas ' + semData + ' da base não têm data e ficam fora deste filtro: não sei se saiu alguma, o que não é o mesmo que nada ter sido publicado.'
       : 'Nenhuma resolução datada no período.'));
   }
-  lista.slice(0, LIMITE_CARTOES).forEach(function (r) { corpo.append(cartaoResolucao(r, true)); });
+  emPartes(corpo, lista.slice(0, LIMITE_CARTOES), function (r) { return cartaoResolucao(r, true); });
   raiz.append(corpo);
   var pe = el('div', 'pe');
   pe.append(el('div', 'fonte', FRASE_FONTE));
   var n = typeof d.total === 'number' ? d.total : lista.length;
-  var qtd = 'Mostrando ' + Math.min(lista.length, LIMITE_CARTOES) + ' de ' + n + ' resoluções do período, das mais recentes para trás.';
+  var qtd = 'O cartão traz ' + Math.min(lista.length, LIMITE_CARTOES) + ' de ' + n + ' resoluções do período, das mais recentes para trás.';
   if (lista.length > LIMITE_CARTOES) qtd += ' O texto da resposta traz todas as ' + lista.length + ' retornadas.';
   else if (d.truncado) qtd += ' As demais existem e não estão aqui.';
   pe.append(el('div', '', qtd));

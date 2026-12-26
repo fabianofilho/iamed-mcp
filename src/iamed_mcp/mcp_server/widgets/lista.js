@@ -17,14 +17,14 @@ function desenhar(estado) {
     v.appendChild(el("span", "", "Tente outro tema, mais dias ou menos filtros."));
     raiz.appendChild(v);
   }
-  d.itens.forEach(function (item) {
+  emPartes(raiz, d.itens, function (item) {
     var c = el("section", "item"); c.setAttribute("data-testid", "item");
     c.appendChild(topo(item));
     c.appendChild(el("h3", "nome", item.titulo));
     if (item.resumo) c.appendChild(el("p", "resumo", item.resumo));
     var ch = chips(item); if (ch) c.appendChild(ch);
     c.appendChild(acoes(item));
-    raiz.appendChild(c);
+    return c;
   });
   var extras = [];
   if (d.tem_mais) extras.push("Há mais itens: peça a próxima página.");
