@@ -129,12 +129,13 @@ async def test_resposta_da_fonte_chega_igual(sse: bool) -> None:
     ]
 
 
-async def test_sem_plano_recebe_convite_e_nao_erro() -> None:
+async def test_sem_plano_recebe_aviso_de_acesso_e_nao_erro() -> None:
     async with _http(_servidor(lambda _r: httpx.Response(403, json={"erro": "x"}))) as c:
         r = await _chamar(c, "t", "buscar_samd_recentes")
     recado = r["structuredContent"]["recado"]
     assert recado["link"] == "https://app.iamed.cc/planos"
     assert "Residente" in recado["texto"] and "Anvisa" in recado["texto"]
+    assert "Nada foi consultado" in recado["texto"]
     assert recado["link"] in r["content"][0]["text"], "quem não vê cartão recebe o link no texto"
     assert not r.get("isError")
 

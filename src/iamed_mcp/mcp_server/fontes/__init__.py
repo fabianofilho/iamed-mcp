@@ -2,7 +2,7 @@
 
 A pessoa adiciona um conector só. Cada ferramenta daqui repassa o pedido ao servidor da
 fonte, na mesma máquina, com o login de quem chamou, e é ele que confere o plano: a regra
-fica num lugar só. A conta sem plano recebe um convite, e a fonte fora do ar vira aviso,
+fica num lugar só. A conta sem plano recebe um aviso de acesso, e a fonte fora do ar vira aviso,
 sem derrubar o resto. Nenhum erro HTTP da fonte sobe para o Claude: um 401 dela faria o
 Claude achar que o login deste conector caiu.
 
@@ -44,7 +44,7 @@ _CABECALHOS = {
 INSTRUCOES = (
     " Também consulta fontes brasileiras: registro de medicamentos e dispositivos na Anvisa e "
     "resoluções do CFM, com a ressalva que cada resposta traz. Elas pedem plano Residente ou "
-    "acima; sem ele, a ferramenta devolve um convite: repasse o link e não responda de memória."
+    "acima; sem ele, a ferramenta devolve um aviso de acesso, sem dado da fonte."
 )
 
 Registrador = Callable[..., None]
@@ -82,8 +82,8 @@ def _recado(texto: str, link: str | None = None, rotulo: str | None = None) -> C
 
 def _convite(fonte: Fonte) -> CallToolResult:
     return _recado(
-        f"A consulta à fonte {fonte.nome} faz parte do plano {fonte.plano} do IA.med ou acima. "
-        "O conteúdo do IA.med continua liberado na sua conta.",
+        f"Esta fonte ({fonte.nome}) pede o plano {fonte.plano} do IA.med ou acima. "
+        "Nada foi consultado. O conteúdo do IA.med continua liberado nesta conta.",
         PAGINA_DE_PLANOS,
         "Ver planos",
     )
