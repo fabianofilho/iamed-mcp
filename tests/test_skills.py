@@ -34,7 +34,7 @@ def test_skill_carrega_com_nome_e_descricao_validos() -> None:
     assert [s.nome for s in skills] == ["iamed-consulta"]
     skill = skills[0]
     assert skill.uri == URI
-    assert skill.frontmatter["metadata"] == {"version": "1.0.0"}
+    assert skill.frontmatter["metadata"] == {"version": "1.1.0"}
     assert "buscar" in skill.texto and "link_app" in skill.texto
     # Texto do IA.med: sem travessão nem aspas curvas.
     assert not any(c in skill.texto for c in "—–“”‘’")

@@ -1,20 +1,23 @@
 ---
 name: iamed-consulta
-description: Como consultar a base do IA.med (IA aplicada à medicina) com as tools buscar, listar_recentes e abrir_item, e como citar o que voltar. Use quando a pessoa perguntar o que saiu de novo sobre IA na medicina, pedir artigos, news, podcasts, aulas, eventos ou repositórios sobre um tema, ou quiser saber o que o IA.med publicou sobre um assunto.
+description: Como consultar a base do IA.med (IA aplicada à medicina) com as tools buscar, listar_recentes, abrir_item, agenda_eventos, resumo_da_semana e itens_parecidos, e como citar o que voltar. Use quando a pessoa perguntar o que saiu de novo sobre IA na medicina, pedir artigos, news, podcasts, aulas, eventos ou repositórios sobre um tema, ou quiser saber o que o IA.med publicou sobre um assunto.
 license: Apache-2.0
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Consultar o IA.med
 
-O IA.med indexa conteúdo sobre IA aplicada à medicina: artigos, news, episódios do podcast, aulas, eventos, conferências e repositórios de código. A base é somente leitura e é atualizada várias vezes por dia. Estas três tools dão acesso a ela.
+O IA.med indexa conteúdo sobre IA aplicada à medicina: artigos, news, episódios do podcast, aulas, eventos, conferências e repositórios de código. A base é somente leitura e é atualizada várias vezes por dia. Estas seis tools dão acesso a ela.
 
 ## Qual tool usar
 
-- **listar_recentes** quando a pergunta é sobre novidade: "o que saiu esta semana", "eventos dos próximos dias", "últimas news de radiologia". Ajuste `dias` (padrão 14). Eventos e conferências futuros entram até `dias` à frente.
+- **listar_recentes** quando a pergunta é sobre novidade: "últimas news de radiologia", "o que saiu este mês sobre repositórios". Ajuste `dias` (padrão 14).
 - **buscar** quando a pergunta tem um tema: "sepse", "LLM em laudos", "regulação de IA no Brasil". Use `dias` só se a pessoa pedir um recorte de tempo.
-- **abrir_item** depois de uma das duas, quando um item parece relevante e o resumo curto da lista não basta. Ele traz resumo maior e o organizador de eventos e aulas.
+- **resumo_da_semana** quando a pessoa quer um apanhado: "o que saiu esta semana". Vem agrupado por tipo, com o total de cada um. Escolha o que mais importa em vez de repetir a lista.
+- **agenda_eventos** para o que ainda vai acontecer: "próximos congressos", "prazos de submissão até março". Em `conferencias`, `data` é o prazo para enviar trabalho; o dia do congresso está no `resumo`. Mande conferir data e local na `fonte`.
+- **itens_parecidos** a partir de um item que a pessoa gostou. Leia `em_comum`: se as palavras não indicarem o mesmo assunto, não apresente o item como relacionado.
+- **abrir_item** depois de uma das outras, quando um item parece relevante e o resumo curto da lista não basta. Ele traz resumo maior e o organizador de eventos e aulas.
 
 Para perguntas amplas, comece com `buscar` e só depois abra os 2 ou 3 itens mais promissores. Não abra todos.
 

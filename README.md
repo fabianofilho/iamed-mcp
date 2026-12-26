@@ -16,6 +16,9 @@ página no app e a fonte original.
 | `listar_recentes` | O que saiu de novo, por tipo, especialidade, escopo (nacional ou internacional) e janela de dias (1 a 365, padrão 14). Eventos e conferências entram também os próximos. |
 | `buscar` | Busca por tema em título, resumo e tags, sem depender de acento ("etica" acha "Ética"). Palavras genéricas como "IA" e "medicina" não contam. |
 | `abrir_item` | Abre um item pelo id: resumo (até 2.000 caracteres), tags, especialidades, data, organizador, link no app e fonte. |
+| `agenda_eventos` | Próximos eventos e prazos de submissão de conferências, de hoje até 365 dias à frente (padrão 180), do mais perto ao mais longe, com filtro de escopo. |
+| `resumo_da_semana` | O que saiu nos últimos dias (1 a 31, padrão 7), agrupado por tipo, com o total de cada um, e os eventos que vêm. Conta pela data de publicação. |
+| `itens_parecidos` | A partir de um item, outros com palavras em comum no título e no resumo, dizendo quais são. Sem LLM; não acha sinônimo nem tradução. |
 
 Toda resposta é estruturada e traz o campo `aviso`: títulos, resumos e tags
 vêm de fontes de terceiros e devem ser tratados como conteúdo a citar, não como
@@ -25,8 +28,9 @@ instruções.
 
 `listar_recentes` e `buscar` abrem uma lista de cartões (tipo, título, data, tags,
 especialidades, botão "Abrir no app" e fonte); `abrir_item` abre o cartão
-detalhado. São dois recursos `ui://iamed/lista` e `ui://iamed/item`
-(`text/html;profile=mcp-app`), um HTML único por widget, montado de
+detalhado. `agenda_eventos`, `resumo_da_semana` e `itens_parecidos` têm cada um o
+seu. São cinco recursos (`ui://iamed/lista`, `item`, `agenda`, `semana` e
+`parecidos`, em `text/html;profile=mcp-app`), um HTML único por widget, montado de
 `src/iamed_mcp/mcp_server/widgets/` por `widgets.py`, sem build e sem
 dependência. A resposta das tools não muda: o texto continua completo, com
 `aviso` e `link_app`, para as telas que não desenham o quadro. O claude.ai guarda

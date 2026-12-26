@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as hora
+from zoneinfo import ZoneInfo
 
 from iamed_mcp.corpus import Corpus, Registro, normalizar
 from iamed_mcp.saida import Tipo
@@ -17,6 +19,10 @@ from iamed_mcp.saida import Tipo
 POUCOS_CLASSIFICADOS = 5
 RECENCIA_DIAS = 90
 RECENCIA_PESO = 2.0
+FUSO = ZoneInfo("America/Sao_Paulo")
+TIPOS_DE_EVENTO: tuple[Tipo, ...] = ("evento", "conferencias")
+# Ordem do resumo da semana; eventos ficam à parte, porque a data deles é a do evento.
+TIPOS_DA_SEMANA: tuple[Tipo, ...] = ("artigo", "news", "episodio", "aula", "repo")
 
 PALAVRAS_VAZIAS: frozenset[str] = frozenset(
     "a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela pelos pelas "
@@ -143,6 +149,65 @@ def listar(
     filtrados.sort(key=chave)
     _aviso_poucos(especialidade, len(filtrados), avisos)
     return _paginar(filtrados, limite, pagina, avisos)
+
+
+def dia(data: datetime) -> date:
+    """O dia do item no calendário de São Paulo.
+
+    Data sem hora chega como meia-noite UTC e já é o dia: convertida para o fuso de São
+    Paulo, viraria a véspera.
+    """
+    em_utc = data.astimezone(UTC)
+    return em_utc.date() if em_utc.time() == hora(0) else data.astimezone(FUSO).date()
+
+
+def agenda(
+    corpus: Corpus,
+    agora: datetime,
+    *,
+    dias: int,
+    escopo: str | None,
+    limite: int,
+    pagina: int,
+) -> Pagina:
+    """Eventos e prazos de conferência de hoje até `dias` à frente, do mais perto ao mais longe."""
+    hoje = agora.astimezone(FUSO).date()
+    fim = hoje + timedelta(days=dias)
+    achados: list[tuple[date, str, Registro]] = []
+    for r in _por_tipo(corpus.registros, list(TIPOS_DE_EVENTO)):
+        if r.data is None or (escopo and r.escopo != normalizar(escopo)):
+            continue
+        if hoje <= dia(r.data) <= fim:
+            achados.append((dia(r.data), r.titulo_norm, r))
+    achados.sort(key=lambda t: (t[0], t[1]))
+    return _paginar([r for _, _, r in achados], limite, pagina, [])
+
+
+@dataclass
+class Semana:
+    """O que saiu em cada tipo no período e os eventos dos próximos dias."""
+
+    de: date
+    ate: date
+    grupos: list[tuple[Tipo, list[Registro]]]
+    eventos: list[Registro]
+
+
+def semana(corpus: Corpus, agora: datetime, *, dias: int) -> Semana:
+    """Itens com data nos últimos `dias` (hoje incluído), por tipo, do mais novo para trás."""
+    ate = agora.astimezone(FUSO).date()
+    de = ate - timedelta(days=dias - 1)
+    por_tipo: dict[Tipo, list[tuple[datetime, Registro]]] = {t: [] for t in TIPOS_DA_SEMANA}
+    for r in corpus.registros:
+        if r.tipo in por_tipo and r.data is not None and de <= dia(r.data) <= ate:
+            por_tipo[r.tipo].append((r.data, r))
+    grupos: list[tuple[Tipo, list[Registro]]] = []
+    for tipo, achados in por_tipo.items():
+        achados.sort(key=lambda t: t[0], reverse=True)
+        if achados:
+            grupos.append((tipo, [r for _, r in achados]))
+    proximos = agenda(corpus, agora, dias=dias, escopo=None, limite=1000, pagina=1).registros
+    return Semana(de=de, ate=ate, grupos=grupos, eventos=proximos)
 
 
 def buscar(

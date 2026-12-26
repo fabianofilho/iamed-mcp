@@ -170,12 +170,49 @@ class ItemCompleto(ItemLista):
 
 
 class RespostaLista(BaseModel):
-    """Resposta de listar_recentes e buscar."""
+    """Resposta de listar_recentes, buscar e agenda_eventos."""
 
     itens: list[ItemLista]
     total: int
     pagina: int
     tem_mais: bool
+    atualizado_em: str | None
+    aviso: str
+
+
+class GrupoDaSemana(BaseModel):
+    """Um tipo de conteúdo no resumo da semana: quantos saíram e os mais recentes."""
+
+    tipo: Tipo
+    total: int
+    itens: list[ItemLista]
+
+
+class RespostaSemana(BaseModel):
+    """Resposta de resumo_da_semana."""
+
+    de: str
+    ate: str
+    total: int
+    grupos: list[GrupoDaSemana]
+    eventos_total: int
+    eventos: list[ItemLista]
+    atualizado_em: str | None
+    aviso: str
+
+
+class ItemParecido(ItemLista):
+    """Um item parecido com outro, com as palavras que os dois têm em comum."""
+
+    em_comum: list[str]
+
+
+class RespostaParecidos(BaseModel):
+    """Resposta de itens_parecidos."""
+
+    encontrado: bool
+    origem: ItemLista | None
+    itens: list[ItemParecido]
     atualizado_em: str | None
     aviso: str
 

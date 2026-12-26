@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+- Cartões: em conferência, a data aparece como "prazo de envio". Na base ela é o prazo para enviar
+  trabalho, e o cartão a mostrava como se fosse o dia do congresso.
+- Três tools novas, somente leitura, cada uma com o seu cartão: `agenda_eventos` (só o que ainda vai
+  acontecer, com o dia de hoje incluído, separado por mês, distinguindo evento de prazo de submissão), `resumo_da_semana` (o que saiu no período,
+  por tipo, com o total de cada um e os próximos eventos) e `itens_parecidos` (pelas palavras em comum
+  no título e no resumo, sem LLM, dizendo quais são). A skill `iamed-consulta` vai para a 1.1.0.
 - Cartões: item com data sem hora (meia-noite UTC) aparecia com o dia anterior, porque a
   data era convertida para o fuso de São Paulo. Agora mostra o próprio dia.
 - Widgets MCP App: `listar_recentes` e `buscar` desenham uma lista de cartões

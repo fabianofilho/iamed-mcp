@@ -58,3 +58,13 @@ body { font: 13px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; min-wi
 .rodape { padding: 8px 14px; border-top: 1px solid var(--borda); background: var(--bg2); color: var(--fg2); font-size: 11px; }
 .rodape p { margin: 0 0 2px; }
 .rodape p:last-child { margin: 0; }
+.faixa-titulo { margin: 0; padding: 7px 14px; border-bottom: 1px solid var(--borda); background: var(--bg2); color: var(--fg2); font-size: 12px; font-weight: 700; }
+.evento { display: flex; gap: 12px; }
+.evento .corpo { flex: 1; min-width: 0; }
+.quando { flex: 0 0 40px; display: flex; flex-direction: column; align-items: center; color: var(--fg2); font-size: 11px; }
+.quando .numero { color: var(--acento); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.falta { color: var(--fg); font-weight: 600; }
+.mais { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--borda); color: var(--fg2); font-size: 12px; }
+.origem { padding: 10px 14px; border-bottom: 1px solid var(--borda); background: var(--bg2); }
+.origem span { display: block; color: var(--fg2); font-size: 12px; }
+.comum { margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
