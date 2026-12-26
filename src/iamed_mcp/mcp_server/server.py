@@ -53,6 +53,7 @@ from iamed_mcp.mcp_server.widgets import (
     html,
     meta_da_tool,
 )
+from iamed_mcp.onda import Onda, Ondas
 from iamed_mcp.parecidos import indice_de
 from iamed_mcp.podcast import AUDIO_ORIGEM, separar_capitulos
 from iamed_mcp.saida import (
@@ -654,7 +655,10 @@ def widget_podcast() -> str:
     return html(URI_PODCAST)
 
 
-def _episodio(registro: Registro, audio: str) -> Episodio:
+_ondas = Ondas()
+
+
+def _episodio(registro: Registro, audio: str, onda: Onda | None) -> Episodio:
     resumo, capitulos = separar_capitulos(registro.resumo)
     return Episodio(
         id=registro.id,
@@ -664,6 +668,8 @@ def _episodio(registro: Registro, audio: str) -> Episodio:
         audio=audio,
         link_app=link_app(registro.tipo, registro.id),
         spotify=registro.fonte,
+        duracao=onda.duracao if onda else None,
+        onda=onda.barras if onda else None,
         capitulos=[
             Capitulo(inicio=c.inicio, titulo=c.titulo, link_app=c.link_app) for c in capitulos
         ],
@@ -677,7 +683,8 @@ async def ouvir_podcast(
     """Player do podcast "IA.med da semana": os episódios mais recentes, para ouvir na conversa.
 
     Cada episódio traz o `audio` (MP3), os `capitulos` com o tempo de início em segundos e o
-    item do IA.med de que tratam, a página no app e o link no Spotify. A narração é gerada por
+    item do IA.med de que tratam, a `duracao` em segundos, a página no app e o link no
+    Spotify. `onda` é só o desenho do player. A narração é gerada por
     inteligência artificial. Só entra o podcast do próprio IA.med: as indicações de podcasts
     de fora estão em listar_recentes e buscar, com tipo episodio.
 
@@ -695,7 +702,9 @@ async def ouvir_podcast(
         raise
     com_audio = [(r, r.audio) for r in corpus.registros if r.audio]
     com_audio.sort(key=lambda par: par[0].data or datetime.min.replace(tzinfo=UTC), reverse=True)
-    episodios = [_episodio(registro, audio) for registro, audio in com_audio[:limite]]
+    escolhidos = com_audio[:limite]
+    ondas = await _ondas.obter([audio for _, audio in escolhidos])
+    episodios = [_episodio(registro, audio, ondas.get(audio)) for registro, audio in escolhidos]
     _registrar(
         "ouvir_podcast", inicio, "ok" if episodios else "vazio", n=len(episodios), limite=limite
     )

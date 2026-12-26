@@ -10,6 +10,8 @@ dependencies = [
     # O servidor importa mcp.server.mcpserver, que só existe a partir da 2.2.
     "mcp>=2.2,<3",
     "httpx>=0.28",
+    # Decodifica o MP3 do podcast para desenhar a onda (onda.py), sem ffmpeg na máquina.
+    "miniaudio>=1.61,<2",
     "pydantic>=2.9",
     # Login dos connectors pagos: token ES256 do Supabase (mcp_server/login.py).
     "pyjwt[crypto]>=2.8",

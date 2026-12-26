@@ -41,10 +41,11 @@ def meta_da_tool(uri: str) -> dict[str, object]:
     return {"ui": {"resourceUri": uri}, "ui/resourceUri": uri}
 
 
-def _marca() -> str:
-    """O símbolo da IA.med: a imagem da marca (a mesma dos outros conectores), sem redesenhar."""
-    png = (PASTA / "marca.png").read_bytes()
-    return "data:image/png;base64," + base64.b64encode(png).decode()
+def _imagem(nome: str) -> str:
+    """Imagem da marca em data URI, o arquivo como é: marca.png, a mesma dos outros
+    conectores, e capa-podcast.webp, a capa que os episódios têm no app e no Spotify."""
+    dados = base64.b64encode((PASTA / nome).read_bytes()).decode()
+    return f"data:image/{nome.rsplit('.', 1)[1]};base64,{dados}"
 
 
 @cache
@@ -52,8 +53,14 @@ def html(uri: str) -> str:
     """O HTML do widget `uri`, com estilo, script e marca embutidos."""
     nome = _ARQUIVOS[uri]
     estilo = (PASTA / "base.css").read_text(encoding="utf-8")
-    script = (PASTA / "ponte.js").read_text(encoding="utf-8").replace("__MARCA__", _marca())
+    script = (
+        (PASTA / "ponte.js").read_text(encoding="utf-8").replace("__MARCA__", _imagem("marca.png"))
+    )
     script += "\n" + (PASTA / f"{nome}.js").read_text(encoding="utf-8")
+    script = script.replace("__CAPA__", _imagem("capa-podcast.webp"))
+    proprio = PASTA / f"{nome}.css"
+    if proprio.exists():
+        estilo += proprio.read_text(encoding="utf-8")
     # O JS vai dentro de <script>: o parser nunca pode ver o fechamento da tag nem "<!--".
     script = re.sub(r"</script", r"<\\/script", script, flags=re.IGNORECASE).replace(
         "<!--", "<\\!--"

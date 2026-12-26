@@ -8,13 +8,17 @@ import subprocess
 from datetime import timedelta
 from typing import Any
 
+import httpx
 import pytest
 from mcp import Client
 
+from iamed_mcp import onda
 from iamed_mcp.corpus import montar_registros
 from iamed_mcp.fonte import Carga
+from iamed_mcp.mcp_server import server
 from iamed_mcp.mcp_server.server import definir_cache, mcp
 from iamed_mcp.mcp_server.widgets import PASTA, URI_PODCAST
+from iamed_mcp.onda import Onda, Ondas
 from iamed_mcp.podcast import AUDIO_ORIGEM, audio_proprio, separar_capitulos
 from tests.test_server import AGORA, CacheFalso, _corpus
 
@@ -80,7 +84,14 @@ def _linha(n: int, dias: int, audio: str | None) -> dict[str, Any]:
 
 
 @pytest.fixture
-def base_podcast() -> None:
+def base_podcast(monkeypatch: pytest.MonkeyPatch) -> None:
+    ondas = Ondas(prontas={BALDE + "podcast/c.mp3": Onda("0f" * 32, 475)})
+
+    async def sem_rede(url: str) -> bytes:
+        raise httpx.ConnectError("sem rede no teste")
+
+    monkeypatch.setattr(onda, "_baixar", sem_rede)
+    monkeypatch.setattr(server, "_ondas", ondas)
     linhas = [
         _linha(1, 9, BALDE + "podcast/a.mp3"),
         _linha(2, 1, "https://www.buzzsprout.com/1/episodes/2.mp3"),
@@ -99,6 +110,11 @@ async def test_ouvir_podcast_traz_so_os_proprios_do_mais_novo(base_podcast: None
         assert dados["total"] == 2
         assert dados["episodios"][0]["audio"] == BALDE + "podcast/c.mp3"
         assert len(dados["episodios"][0]["capitulos"]) == 3
+        # A onda que não veio não derruba o episódio.
+        assert [(e["onda"], e["duracao"]) for e in dados["episodios"]] == [
+            ("0f" * 32, 475),
+            (None, None),
+        ]
         um = (await cliente.call_tool("ouvir_podcast", {"limite": 1})).structured_content
         assert um is not None and len(um["episodios"]) == 1 and um["total"] == 2
         assert (await cliente.call_tool("ouvir_podcast", {"limite": 11})).is_error
