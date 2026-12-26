@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Cartões: item com data sem hora (meia-noite UTC) aparecia com o dia anterior, porque a
+  data era convertida para o fuso de São Paulo. Agora mostra o próprio dia.
 - Widgets MCP App: `listar_recentes` e `buscar` desenham uma lista de cartões
   (`ui://iamed/lista`) e `abrir_item` um cartão detalhado (`ui://iamed/item`), cada
   um num HTML único e autocontido (`mcp_server/widgets/`), com `_meta.ui.resourceUri`
