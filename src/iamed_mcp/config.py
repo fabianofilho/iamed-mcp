@@ -13,6 +13,7 @@ import base64
 import binascii
 import json
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -88,6 +89,12 @@ class Config(BaseSettings):
     # servidor de autorização com os endpoints nesse domínio. Vazio = como antes.
     mcp_login_auth_publica: str = Field(default="")
 
+    # --- fontes vizinhas (IAM-57) ---
+    # URL do MCP da Anvisa e do CFM nesta máquina (ex.: http://127.0.0.1:8101/mcp).
+    # Vazio = a ferramenta não existe aqui, como sempre foi.
+    fonte_anvisa_url: str = Field(default="")
+    fonte_cfm_url: str = Field(default="")
+
     @field_validator("mcp_login_emissores", mode="before")
     @classmethod
     def _dividir_emissores(cls, valor: object) -> object:
@@ -110,4 +117,13 @@ def carregar_config() -> Config:
     validar_chave_anon(config.supabase_anon_key.get_secret_value())
     if config.mcp_login and not config.mcp_login_recurso.startswith("https://"):
         raise ValueError("MCP_LOGIN ligado exige MCP_LOGIN_RECURSO com a URL pública https do MCP")
+    for nome, url in (
+        ("FONTE_ANVISA_URL", config.fonte_anvisa_url),
+        ("FONTE_CFM_URL", config.fonte_cfm_url),
+    ):
+        # O pedido leva o token de quem chama: ele não pode sair desta máquina.
+        if url and urlsplit(url).hostname not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError(f"{nome} só aceita endereço de loopback")
+        if url and not config.mcp_login:
+            raise ValueError(f"{nome} exige MCP_LOGIN: a fonte confere o plano de quem chama")
     return config
