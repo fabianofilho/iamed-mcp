@@ -61,7 +61,7 @@ def test_html_e_autocontido(uri: str) -> None:
     )
     assert not re.search(r"https?://(?!www\.w3\.org)", pagina.replace("^https?:", ""))
     assert pagina.count("<script>") == 1 and pagina.count("</script>") == 1
-    assert "data:image/svg+xml;base64," in pagina
+    assert "data:image/png;base64," in pagina
 
 
 async def test_texto_continua_completo_com_aviso(base_padrao: None) -> None:  # noqa: F811
