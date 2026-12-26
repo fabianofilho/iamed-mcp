@@ -32,6 +32,7 @@ from iamed_mcp.busca import listar as _listar
 from iamed_mcp.busca import semana as _semana
 from iamed_mcp.config import Config, carregar_config
 from iamed_mcp.corpus import BaseIndisponivel, CacheCorpus, Corpus, Registro
+from iamed_mcp.mcp_server import fontes
 from iamed_mcp.mcp_server.capacidades import esconder_o_que_nao_existe
 from iamed_mcp.mcp_server.limite import (
     LimitadorPorOrigem,
@@ -772,6 +773,11 @@ def main() -> None:
 
     import uvicorn
 
+    ligadas = fontes.ligar(mcp, config, ICONE, _SOMENTE_LEITURA)
+    if ligadas:
+        mcp._lowlevel_server.instructions = (mcp.instructions or "") + fontes.INSTRUCOES
+        logger.info("fontes ligadas: %s", ", ".join(ligadas))
+
     app_mcp: Any = mcp.streamable_http_app(
         streamable_http_path=config.http_path,
         stateless_http=config.http_stateless,
@@ -812,6 +818,10 @@ def main() -> None:
     # Parada: sem este prazo o uvicorn espera as conexões SSE do claude.ai fecharem e o
     # serviço só saía no SIGKILL do systemd (90 s padrão, 15 s desde 25/10/2026).
     # Cinco segundos bastam para terminar a requisição em curso.
-    uvicorn.run(app, host=config.http_host, port=config.http_porta, log_level="warning",
+    uvicorn.run(
+        app,
+        host=config.http_host,
+        port=config.http_porta,
+        log_level="warning",
         timeout_graceful_shutdown=5,
     )

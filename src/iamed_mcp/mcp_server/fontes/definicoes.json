@@ -1,0 +1,128 @@
+{
+  "ferramentas": {
+    "consultar_status_medicamento": {
+      "origem": "anvisa-mcp",
+      "titulo": "Registro de medicamento na Anvisa",
+      "descricao": "Consulta o status do registro de um medicamento na Anvisa.\n\nBusca por nome comercial, princípio ativo ou número de registro e devolve os\nregistros que casam, com situação ('Ativo' ou 'Inativo', como o arquivo aberto\nda Anvisa publica), número de registro, data de vencimento do registro,\nempresa detentora e categoria.\n\n**Um princípio ativo comum tem centenas de registros**, um por detentor e\napresentação: \"dipirona\" casa com 557. A resposta traz `total` (quantos casam\nna base inteira) e `retornados` (quantos vieram aqui). Quando `truncado` é\nTrue, não conte os resultados para dizer quantos existem, use `total`.\n\n`coletado_em` diz quando a base foi atualizada pela última vez a partir do\narquivo da Anvisa; acima de 48 horas a resposta traz aviso.\n\nTermo sem correspondência devolve lista vazia. Só quando a base local não\nexiste, está vazia ou não pôde ser aberta a resposta vem com dados de exemplo\ne fonte='mock': nesse caso, não trate como informação regulatória.\n\nArgs:\n    termo: nome comercial ou princípio ativo (trecho, sem precisar de acento),\n        ex.: \"dipirona\", ou número de registro, com ou sem pontos,\n        ex.: \"1.0582.0010\". O número de 13 dígitos da apresentação também serve.\n    limite: quantos registros trazer, de 1 a 200. Aumente para ver além dos\n        primeiros.\n",
+      "cartao": "anvisa-registro",
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "termo": {
+            "title": "Termo",
+            "type": "string"
+          },
+          "limite": {
+            "default": 20,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "termo"
+        ],
+        "title": "consultar_status_medicamentoArguments"
+      }
+    },
+    "buscar_samd_recentes": {
+      "origem": "anvisa-mcp",
+      "titulo": "Dispositivos médicos recentes na Anvisa",
+      "descricao": "Lista dispositivos médicos Classe III/IV registrados recentemente na Anvisa.\n\nCada registro traz um veredito sobre uso de IA ou aprendizado de máquina. A\nAnvisa não publica esse campo: a classificação é heurística, feita por um LLM\nlocal lendo o texto do registro, e cada item traz confiança, justificativa e\n`origem` do veredito. Não apresente o veredito como fato regulatório.\n\nO servidor não grava vereditos. No modo connector ele nem chama o LLM: serve\nsó o que a coleta diária já classificou (no deploy oficial, os registros dos\núltimos 10 anos que passam no filtro de software). O que não está no cache vem\ncom origem='nao_classificado', que quer dizer \"não se sabe\", não \"sem IA\".\n`coletado_em` diz quando a base foi atualizada pela última vez.\n\nArgs:\n    dias: tamanho da janela, em dias, a contar de hoje (1 a 3650).\n    apenas_com_ia: quando True, devolve só os classificados como usando IA.\n    limite: quantos registros analisar nesta chamada (1 a 200), dos mais\n        recentes para trás. Com `truncado=true` na resposta, sobraram registros\n        no período que nem foram olhados: a contagem da lista não serve para\n        dizer quantos existem.\n    apenas_software: quando True, analisa só registros cujo texto sugere software.\n        SaMD é raro no registro (13 de 1.832 registros Classe III/IV do último ano\n        mencionam software), então sem esse filtro a busca gasta as chamadas de LLM\n        em cânulas e parafusos. Desligue para varrer tudo, ao custo de ser lento.\n",
+      "cartao": "anvisa-samd",
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "dias": {
+            "default": 90,
+            "maximum": 3650,
+            "minimum": 1,
+            "title": "Dias",
+            "type": "integer"
+          },
+          "apenas_com_ia": {
+            "default": true,
+            "title": "Apenas Com Ia",
+            "type": "boolean"
+          },
+          "apenas_software": {
+            "default": true,
+            "title": "Apenas Software",
+            "type": "boolean"
+          },
+          "limite": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "title": "buscar_samd_recentesArguments"
+      }
+    },
+    "consultar_resolucao_cfm": {
+      "origem": "radar-cfm-mcp",
+      "titulo": "Resoluções do CFM por tema",
+      "descricao": "Consulta resoluções do CFM relacionadas a um tema.\n\nDevolve as resoluções mais relevantes, com número, ano, data, ementa, o\ntrecho em volta do termo buscado e sempre a URL de origem. Resoluções\nrevogadas vêm com vigente=false e o número da que as substituiu.\n\nA resposta traz `total` (quantas casam na base) e `retornados` (quantas\nvieram). Com `truncado=true`, não conclua \"só existem N resoluções sobre\nisso\": aumente `limite`.\n\n`trecho_relevante=null` significa que o termo não aparece no texto, e não\nque a norma não trate do assunto. Nesse caso a resolução casou pela ementa\nou pelo índice, então abra a URL antes de afirmar qualquer coisa.\n\nNunca trate um trecho como \"a posição do CFM\" sem abrir a fonte: a ementa e\no link vêm justamente para isso.\n\nArgs:\n    tema: assunto a buscar, por exemplo \"telemedicina\" ou \"inteligência artificial\".\n    apenas_vigentes: quando True, omite as resoluções já revogadas.\n    limite: quantas resoluções trazer, no máximo 100. Aumente para ver além das\n        mais relevantes.\n",
+      "cartao": "cfm-consulta",
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "tema": {
+            "title": "Tema",
+            "type": "string"
+          },
+          "apenas_vigentes": {
+            "default": true,
+            "title": "Apenas Vigentes",
+            "type": "boolean"
+          },
+          "limite": {
+            "default": 10,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tema"
+        ],
+        "title": "consultar_resolucao_cfmArguments"
+      }
+    },
+    "monitorar_novas_resolucoes": {
+      "origem": "radar-cfm-mcp",
+      "titulo": "Resoluções recentes do CFM",
+      "descricao": "Resoluções do CFM publicadas nos últimos dias, mais recentes primeiro.\n\nA janela usa a data de publicação extraída do texto da resolução. As que\nficaram sem data não entram, e `sem_data_publicacao` diz quantas são: total\nzero com esse número alto quer dizer \"não sei\", não \"nada foi publicado\".\n\nA resposta traz `total` (quantas casam no período) e `retornados` (quantas\nvieram). Com `truncado=true`, aumente `limite` ou encurte `dias`.\n\nArgs:\n    dias: tamanho da janela, em dias, a contar de hoje (máximo 3650).\n    filtrar_tema: quando True, devolve só as que mencionam, na ementa ou no\n        texto, as palavras-chave configuradas no servidor (por padrão\n        inteligência artificial, telemedicina, prontuário eletrônico e algoritmo).\n    limite: quantas resoluções trazer, no máximo 100.\n",
+      "cartao": "cfm-monitor",
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "dias": {
+            "default": 30,
+            "maximum": 3650,
+            "minimum": 1,
+            "title": "Dias",
+            "type": "integer"
+          },
+          "filtrar_tema": {
+            "default": true,
+            "title": "Filtrar Tema",
+            "type": "boolean"
+          },
+          "limite": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "title": "monitorar_novas_resolucoesArguments"
+      }
+    }
+  }
+}
