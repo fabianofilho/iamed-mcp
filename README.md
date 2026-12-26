@@ -126,7 +126,7 @@ A pessoa adiciona um conector só. Sem as variáveis, nada muda.
 
 O pedido vai com o login de quem chamou, e é a fonte que confere o plano. Por isso o
 endereço só pode ser de loopback e `MCP_LOGIN` precisa estar ligado: fora disso o servidor
-não sobe. Conta sem o plano recebe um convite com o link dos planos; fonte fora do ar vira
+não sobe. Conta sem o plano recebe um aviso de acesso com o link dos planos; fonte fora do ar vira
 aviso, e o conteúdo do IA.med segue funcionando.
 
 As definições e os cartões são cópias, porque a conta sem plano não pode nem listar as

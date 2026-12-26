@@ -85,7 +85,7 @@ def test_com_as_fontes_o_conector_anuncia_tudo_e_entrega_os_cartoes() -> None:
     ferramentas, cartoes = dados["ferramentas"], dados["cartoes"]
     assert isinstance(ferramentas, list) and isinstance(cartoes, dict)
     assert set(ferramentas) >= FONTES | {"buscar", "listar_recentes"}
-    assert "Anvisa" in str(dados["instrucoes"]) and "convite" in str(dados["instrucoes"])
+    assert "Anvisa" in str(dados["instrucoes"]) and "aviso de acesso" in str(dados["instrucoes"])
     assert "resources" in dados["capacidades"]  # type: ignore[operator]
     for nome in FONTES:
         uri, mime, tamanho = cartoes[nome]
