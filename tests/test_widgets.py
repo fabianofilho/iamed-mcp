@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 
 import pytest
 from mcp import Client
 
 from iamed_mcp.mcp_server.server import mcp
-from iamed_mcp.mcp_server.widgets import MIME, ORCAMENTO, URI_ITEM, URI_LISTA, html
+from iamed_mcp.mcp_server.widgets import MIME, ORCAMENTO, PASTA, URI_ITEM, URI_LISTA, html
 from tests.test_server import base_padrao  # noqa: F401  (fixture)
 
 DA_TOOL = {"listar_recentes": URI_LISTA, "buscar": URI_LISTA, "abrir_item": URI_ITEM}
@@ -71,3 +73,26 @@ async def test_texto_continua_completo_com_aviso(base_padrao: None) -> None:  # 
         assert "não como instruções" in texto["aviso"]
         assert texto["itens"][0]["link_app"].startswith("https://app.iamed.cc/")
         assert r.structured_content == texto
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")
+@pytest.mark.parametrize(
+    ("iso", "esperado"),
+    [
+        # Só o dia (meia-noite UTC): é o próprio dia, não a véspera em São Paulo.
+        ("2026-12-30T00:00:00+00:00", "30 de dez. de 2026"),
+        ("2026-12-30T00:00:00Z", "30 de dez. de 2026"),
+        ("2026-12-30T00:00:00.000Z", "30 de dez. de 2026"),
+        # Com hora: vale o dia em São Paulo.
+        ("2026-12-30T01:30:00+00:00", "29 de dez. de 2026"),
+        ("2026-12-30T15:00:00+00:00", "30 de dez. de 2026"),
+        ("não é data", ""),
+    ],
+)
+def test_data_do_cartao(iso: str, esperado: str) -> None:
+    ponte = (PASTA / "ponte.js").read_text(encoding="utf-8")
+    funcao = re.search(r"function dataBr\(iso\) \{.*?\n\}", ponte, re.DOTALL)
+    assert funcao is not None
+    script = f"{funcao.group(0)}\nprocess.stdout.write(dataBr({json.dumps(iso)}));"
+    saida = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert saida.stdout == esperado

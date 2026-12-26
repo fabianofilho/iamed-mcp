@@ -80,7 +80,9 @@ function el(tag, cls, texto) {
 function dataBr(iso) {
   if (!iso) return "";
   var d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
+  /* Meia-noite UTC é data sem hora: no fuso de São Paulo viraria o dia anterior. */
+  var fuso = /T00:00:00(\.0+)?(Z|\+00:00)$/.test(iso) ? "UTC" : "America/Sao_Paulo";
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: fuso });
 }
 function hostDe(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
 function cabeca(titulo, meta) {
