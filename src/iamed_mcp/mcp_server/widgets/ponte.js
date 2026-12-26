@@ -84,6 +84,11 @@ function dataBr(iso) {
   var fuso = /T00:00:00(\.0+)?(Z|\+00:00)$/.test(iso) ? "UTC" : "America/Sao_Paulo";
   return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: fuso });
 }
+/* Em conferência a data da base é o prazo para enviar trabalho, não o dia do congresso. */
+function dataItem(item) {
+  var d = dataBr(item.data);
+  return d && item.tipo === "conferencias" ? "prazo de envio: " + d : d;
+}
 function hostDe(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
 function cabeca(titulo, meta) {
   var c = el("header", "cabeca");
@@ -116,7 +121,7 @@ function topo(item, completo) {
   var l = el("div", "linha-topo");
   var t = el("span", "tipo", ROTULO[item.tipo] || item.tipo); t.setAttribute("data-tipo", item.tipo);
   l.appendChild(t);
-  var d = dataBr(item.data); if (d) l.appendChild(el("span", "", d));
+  var d = dataItem(item); if (d) l.appendChild(el("span", "", d));
   if (item.escopo) l.appendChild(el("span", "", item.escopo));
   if (item.preprint) l.appendChild(el("span", "selo", "Preprint, sem revisão por pares"));
   return l;
@@ -126,4 +131,10 @@ function rodapeAviso(aviso, extras) {
   (extras || []).forEach(function (x) { r.appendChild(el("p", "", x)); });
   if (aviso) r.appendChild(el("p", "", aviso));
   return r;
+}
+function vazio(titulo, texto) {
+  var v = el("div", "aviso-vazio");
+  v.appendChild(el("span", "titulo", titulo));
+  if (texto) v.appendChild(el("span", "", texto));
+  return v;
 }

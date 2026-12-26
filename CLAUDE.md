@@ -8,7 +8,7 @@
 - PROGRESS.md: histórico, decisões e aprendizados até a migração completa pela /stop.
 
 ## Sobre este projeto
-MCP somente leitura do IA.med: expõe ao Claude o conteúdo publicado mais recente (tools listar_recentes, buscar e abrir_item), sem dado de usuário. Só a chave anon, nunca a service role.
+MCP somente leitura do IA.med: expõe ao Claude o conteúdo publicado mais recente (tools listar_recentes, buscar, abrir_item, agenda_eventos, resumo_da_semana e itens_parecidos), sem dado de usuário. Só a chave anon, nunca a service role.
 
 ## Comandos
 - `make check` (ruff, mypy e pytest); `make test`, `make lint`, `make typecheck`.

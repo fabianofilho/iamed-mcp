@@ -11,10 +11,27 @@ import pytest
 from mcp import Client
 
 from iamed_mcp.mcp_server.server import mcp
-from iamed_mcp.mcp_server.widgets import MIME, ORCAMENTO, PASTA, URI_ITEM, URI_LISTA, html
+from iamed_mcp.mcp_server.widgets import (
+    MIME,
+    ORCAMENTO,
+    PASTA,
+    URI_AGENDA,
+    URI_ITEM,
+    URI_LISTA,
+    URI_PARECIDOS,
+    URI_SEMANA,
+    html,
+)
 from tests.test_server import base_padrao  # noqa: F401  (fixture)
 
-DA_TOOL = {"listar_recentes": URI_LISTA, "buscar": URI_LISTA, "abrir_item": URI_ITEM}
+DA_TOOL = {
+    "listar_recentes": URI_LISTA,
+    "buscar": URI_LISTA,
+    "abrir_item": URI_ITEM,
+    "agenda_eventos": URI_AGENDA,
+    "resumo_da_semana": URI_SEMANA,
+    "itens_parecidos": URI_PARECIDOS,
+}
 
 
 async def test_tools_apontam_para_o_widget(base_padrao: None) -> None:  # noqa: F811
@@ -31,7 +48,7 @@ async def test_recursos_listados_e_lidos(base_padrao: None) -> None:  # noqa: F8
     async with Client(mcp) as cliente:
         todos = {str(r.uri): r for r in (await cliente.list_resources()).resources}
         listados = {u: r for u, r in todos.items() if u.startswith("ui://")}
-        assert set(listados) == {URI_LISTA, URI_ITEM}
+        assert set(listados) == set(DA_TOOL.values())
         # O SKILL.md da skill iamed-consulta continua ali.
         assert "skill://iamed-consulta/SKILL.md" in todos
         for uri in listados:
@@ -49,7 +66,7 @@ async def test_handshake_anuncia_resources_mas_nao_prompts(base_padrao: None) ->
         assert caps.prompts is None
 
 
-@pytest.mark.parametrize("uri", [URI_LISTA, URI_ITEM])
+@pytest.mark.parametrize("uri", sorted(set(DA_TOOL.values())))
 def test_html_e_autocontido(uri: str) -> None:
     pagina = html(uri)
     assert len(pagina.encode()) < ORCAMENTO

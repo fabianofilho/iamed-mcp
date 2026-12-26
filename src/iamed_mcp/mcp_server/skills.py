@@ -3,7 +3,7 @@
 Cada pasta em ``iamed_mcp/skills/`` com um ``SKILL.md`` vira uma skill. O
 cliente descobre as skills por ``skills/list`` e ``skills/get`` e lê o arquivo
 por ``resources/read`` em ``skill://<nome>/SKILL.md``. A skill ensina o modelo a
-usar as três tools e a citar o que elas devolvem; não muda nada nas tools.
+usar as tools e a citar o que elas devolvem; não muda nada nas tools.
 
 Só SKILL.md, sem arquivos de apoio, e sem leitura de diretório
 (``directoryRead`` fica desligado). O conteúdo é lido uma vez, na importação, e

@@ -1,4 +1,4 @@
-"""As três tools por um cliente MCP de verdade, em memória."""
+"""As seis tools por um cliente MCP de verdade, em memória."""
 
 from __future__ import annotations
 
@@ -64,10 +64,17 @@ def base_padrao() -> None:
     )
 
 
-async def test_lista_as_tres_tools_somente_leitura(base_padrao: None) -> None:
+async def test_lista_as_seis_tools_somente_leitura(base_padrao: None) -> None:
     async with Client(mcp) as cliente:
         tools = (await cliente.list_tools()).tools
-        assert {t.name for t in tools} == {"listar_recentes", "buscar", "abrir_item"}
+        assert {t.name for t in tools} == {
+            "listar_recentes",
+            "buscar",
+            "abrir_item",
+            "agenda_eventos",
+            "resumo_da_semana",
+            "itens_parecidos",
+        }
         for t in tools:
             assert t.annotations is not None and t.annotations.read_only_hint is True
             assert t.annotations.destructive_hint is False

@@ -3,7 +3,7 @@
 O sandbox do host não deixa o HTML buscar nada fora, então o CSS e o JS vão
 dentro do próprio arquivo, e a marca vai em data URI (o icone.svg do servidor,
 sem redesenhar). Os fontes ficam em ``widgets/`` (base.css, ponte.js, lista.js,
-item.js e os dois HTML); aqui eles são montados uma vez. Os widgets só mostram
+item.js e os outros, um HTML por widget); aqui eles são montados uma vez. Os widgets só mostram
 o que a tool devolveu: não fazem requisição e não escrevem nada.
 """
 
@@ -18,10 +18,19 @@ PASTA = Path(__file__).parent / "widgets"
 MIME = "text/html;profile=mcp-app"
 URI_LISTA = "ui://iamed/lista"
 URI_ITEM = "ui://iamed/item"
+URI_AGENDA = "ui://iamed/agenda"
+URI_SEMANA = "ui://iamed/semana"
+URI_PARECIDOS = "ui://iamed/parecidos"
 # Os hosts buscam o recurso a cada conversa: manter bem abaixo disto.
 ORCAMENTO = 256 * 1024
 
-_ARQUIVOS = {URI_LISTA: "lista", URI_ITEM: "item"}
+_ARQUIVOS = {
+    URI_LISTA: "lista",
+    URI_ITEM: "item",
+    URI_AGENDA: "agenda",
+    URI_SEMANA: "semana",
+    URI_PARECIDOS: "parecidos",
+}
 
 
 def meta_da_tool(uri: str) -> dict[str, object]:
