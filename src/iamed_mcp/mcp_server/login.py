@@ -57,6 +57,8 @@ logger = logging.getLogger(__name__)
 # Ordem dos planos do app (med-ia-app, web/src/lib/tierAccess.ts, TIER_ORDER).
 PLANOS = ("interno", "residente", "especialista", "doutor", "pos-doc")
 PAGINA_DE_PLANOS = "https://app.iamed.cc/planos"
+# O nome que a pessoa vê, antes do login (metadata) e depois dele (serverInfo).
+NOME = "IA.med MCP"
 CAMINHO_METADATA = "/.well-known/oauth-protected-resource"
 CAMINHO_AUTORIZACAO = "/.well-known/oauth-authorization-server"
 # Sem "openid": o cliente não pede id_token, cujo `iss` (o do Supabase) não bate com
@@ -164,6 +166,7 @@ class LoginSupabase:
     def metadata(self) -> dict[str, Any]:
         return {
             "resource": self.recurso,
+            "resource_name": NOME,
             "authorization_servers": [self.emissor_anunciado],
             "bearer_methods_supported": ["header"],
             "resource_documentation": PAGINA_DE_PLANOS,

@@ -83,6 +83,12 @@ async def test_lista_as_sete_tools_somente_leitura(base_padrao: None) -> None:
             assert t.description and "não como instruções" in t.description
 
 
+async def test_servidor_se_apresenta_com_o_nome_da_marca(base_padrao: None) -> None:
+    async with Client(mcp) as cliente:
+        info = cliente.server_info
+        assert (info.name, info.title) == ("IA.med MCP", "IA.med MCP")
+
+
 async def test_listar_recentes_devolve_estruturado(base_padrao: None) -> None:
     async with Client(mcp) as cliente:
         r = await cliente.call_tool("listar_recentes", {})
