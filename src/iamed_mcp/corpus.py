@@ -18,6 +18,7 @@ from typing import Any
 
 from iamed_mcp.config import Config
 from iamed_mcp.fonte import CONSULTAS, Carga, carregar_tabelas
+from iamed_mcp.podcast import audio_proprio
 from iamed_mcp.saida import Tipo, link_externo, link_seguro, normalizar_id
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ class Registro:
     especialidades: tuple[str, ...]
     titulo_norm: str
     texto_norm: str
+    audio: str | None = None
 
 
 def _texto(valor: Any) -> str:
@@ -95,6 +97,7 @@ class _Bruto:
     escopo: str | None = None
     organizador: str | None = None
     fonte: str | None = None
+    audio: str | None = None
 
 
 def _de_artigo(linha: dict[str, Any]) -> _Bruto:
@@ -144,6 +147,7 @@ def _de_episodio(linha: dict[str, Any]) -> _Bruto:
         tags=(),
         data=_data(linha.get("published_at")),
         fonte=link_seguro(linha.get("spotify_url")),
+        audio=audio_proprio(_texto(linha.get("audio_url"))),
     )
 
 
@@ -203,6 +207,7 @@ def montar_registros(carga: Carga, agora: datetime) -> list[Registro]:
                 especialidades=tuple(sorted(relevancia.get(id_, ()))),
                 titulo_norm=normalizar(bruto.titulo),
                 texto_norm=normalizar(" ".join([bruto.titulo, bruto.resumo, *bruto.tags])),
+                audio=bruto.audio,
             )
         )
     return registros

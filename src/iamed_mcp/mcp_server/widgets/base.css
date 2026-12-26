@@ -68,6 +68,13 @@ body { font: 13px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; min-wi
 .abrir-mais:hover { background: var(--bg2); }
 .abrir-mais:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 .mais { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--borda); color: var(--fg2); font-size: 12px; }
+.som { display: block; width: 100%; height: 44px; margin: 0 0 10px; }
+.falha-som { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--aviso-bg); color: var(--aviso-fg); }
+.faixa-som { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--borda); background: var(--bg); color: var(--fg); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.faixa-som .tempo { flex: 0 0 auto; min-width: 34px; color: var(--acento); font-weight: 600; font-variant-numeric: tabular-nums; }
+.faixa-som:hover, .faixa-som[aria-current] { background: var(--bg2); }
+.faixa-som[aria-current] { font-weight: 600; }
+.faixa-som:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 .origem { padding: 10px 14px; border-bottom: 1px solid var(--borda); background: var(--bg2); }
 .origem span { display: block; color: var(--fg2); font-size: 12px; }
 .comum { margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }

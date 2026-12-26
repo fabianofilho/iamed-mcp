@@ -1,14 +1,14 @@
 ---
 name: iamed-consulta
-description: Como consultar a base do IA.med (IA aplicada à medicina) com as tools buscar, listar_recentes, abrir_item, agenda_eventos, resumo_da_semana e itens_parecidos, e como citar o que voltar. Use quando a pessoa perguntar o que saiu de novo sobre IA na medicina, pedir artigos, news, podcasts, aulas, eventos ou repositórios sobre um tema, ou quiser saber o que o IA.med publicou sobre um assunto.
+description: Como consultar a base do IA.med (IA aplicada à medicina) com as tools buscar, listar_recentes, abrir_item, agenda_eventos, resumo_da_semana, itens_parecidos e ouvir_podcast, e como citar o que voltar. Use quando a pessoa perguntar o que saiu de novo sobre IA na medicina, pedir artigos, news, podcasts, aulas, eventos ou repositórios sobre um tema, ou quiser saber o que o IA.med publicou sobre um assunto.
 license: Apache-2.0
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Consultar o IA.med
 
-O IA.med indexa conteúdo sobre IA aplicada à medicina: artigos, news, episódios do podcast, aulas, eventos, conferências e repositórios de código. A base é somente leitura e é atualizada várias vezes por dia. Estas seis tools dão acesso a ela.
+O IA.med indexa conteúdo sobre IA aplicada à medicina: artigos, news, episódios do podcast, aulas, eventos, conferências e repositórios de código. A base é somente leitura e é atualizada várias vezes por dia. Estas sete tools dão acesso a ela.
 
 ## Qual tool usar
 
@@ -17,6 +17,7 @@ O IA.med indexa conteúdo sobre IA aplicada à medicina: artigos, news, episódi
 - **resumo_da_semana** quando a pessoa quer um apanhado: "o que saiu esta semana". Vem agrupado por tipo, com o total de cada um. Escolha o que mais importa em vez de repetir a lista.
 - **agenda_eventos** para o que ainda vai acontecer: "próximos congressos", "prazos de submissão até março". Em `conferencias`, `data` é o prazo para enviar trabalho; o dia do congresso está no `resumo`. Mande conferir data e local na `fonte`.
 - **itens_parecidos** a partir de um item que a pessoa gostou. Leia `em_comum`: se as palavras não indicarem o mesmo assunto, não apresente o item como relacionado.
+- **ouvir_podcast** quando a pessoa quer ouvir o podcast do IA.med: "toca o último episódio", "o que tem no podcast desta semana". Abre um player com capítulos. Os podcasts de fora vêm em `listar_recentes` e `buscar`, com link.
 - **abrir_item** depois de uma das outras, quando um item parece relevante e o resumo curto da lista não basta. Ele traz resumo maior e o organizador de eventos e aulas.
 
 Para perguntas amplas, comece com `buscar` e só depois abra os 2 ou 3 itens mais promissores. Não abra todos.

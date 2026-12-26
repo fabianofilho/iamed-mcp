@@ -1,8 +1,9 @@
 """Leitura do espelho do Notion no Supabase, pela API REST, com a chave anon.
 
 A lista de tabelas e colunas é fechada: nada fora de CONSULTAS é pedido, e o
-corpo dos artigos e aulas (content_markdown), áudios e vídeos ficam de fora de
-propósito. `articles.pdf_url` entra porque guarda a "URL Mídia" do Notion (a
+corpo dos artigos e aulas (content_markdown) e os vídeos ficam de fora de
+propósito. `episodes.audio_url` só sai se for o MP3 do podcast do IA.med
+(`audio_proprio`, em podcast.py). `articles.pdf_url` entra porque guarda a "URL Mídia" do Notion (a
 página ou o DOI do artigo, medido em 18/10/2026: 293 de 293 externos); a saída
 passa por `link_externo`, que recusa arquivo do storage e link do app. O
 espelho só tem itens com Status publicado (filtro do sync-notion do app).
@@ -37,7 +38,7 @@ CONSULTAS: dict[str, dict[str, str]] = {
         "limit": "2000",
     },
     "episodes": {
-        "select": "id,title,description,spotify_url,published_at",
+        "select": "id,title,description,audio_url,spotify_url,published_at",
         "order": "published_at.desc.nullslast",
         "limit": "2000",
     },
