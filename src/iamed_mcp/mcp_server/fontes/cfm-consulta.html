@@ -69,6 +69,18 @@ body { font: 14px/1.45 var(--fonte); color: var(--fg); padding: 2px; }
 .mais { min-height: 44px; padding: 10px 14px; border: 0; background: var(--bg); color: var(--ok-fg); font: inherit; font-weight: 600; cursor: pointer; }
 .mais:hover { background: var(--bg2); }
 .mais:focus-visible { outline: 2px solid var(--ok-fg); outline-offset: -3px; }
+.acoes { margin-top: 10px; }
+.corpo + .acoes { margin: 0; padding: 12px 14px; border-top: 1px solid var(--borda); }
+.resumir { width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--ok-fg); color: var(--bg); font: inherit; font-weight: 600; cursor: pointer; }
+.resumir:disabled { opacity: .7; cursor: default; }
+.resumir:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.artigo { margin-top: 8px; border-left: 3px solid var(--ok-fg); padding-left: 10px; }
+.artigo summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+.artigo summary::-webkit-details-marker { display: none; }
+.artigo summary::after { content: "+"; margin-left: auto; color: var(--fg2); font-size: 18px; }
+.artigo[open] summary::after { content: "\2212"; }
+.artigo summary:focus-visible { outline: 2px solid var(--ok-fg); outline-offset: -2px; }
+.artigo .texto { margin: 0 0 8px; }
 .vazio { padding: 16px 14px; color: var(--fg2); }
 
 </style>
@@ -81,7 +93,7 @@ var SIMBOLO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2c
 
 /* Ponte mínima das MCP Apps (spec ext-apps, protocolo 2026-01-26), sem dependências.
  * O host é o iframe pai: ui/initialize, ui/notifications/initialized, tool-result, host-context-changed,
- * size-changed e ui/open-link. Nada daqui lê o que o servidor mandou como HTML: só como texto. */
+ * size-changed, ui/open-link e ui/message. Nada daqui lê o que o servidor mandou como HTML: só como texto. */
 var Ponte = (function () {
   var VERSAO = '2026-01-26';
   var pendentes = {};
@@ -145,6 +157,11 @@ var Ponte = (function () {
     ev.preventDefault();
     pedir('ui/open-link', { url: a.href }).catch(function () { /* o host recusou: o href continua ali */ });
   }
+  /** Manda uma mensagem à conversa, como se a pessoa a tivesse escrito. Devolve se o assistente aceitou. */
+  function perguntar(texto) {
+    return pedir('ui/message', { role: 'user', content: [{ type: 'text', text: texto }] })
+      .then(function (r) { return !(r && r.isError); }, function () { return false; });
+  }
   function iniciar(o) {
     ouvintes['ui/notifications/tool-result'] = function (p) { o.aoResultado(dadoDe(p), p); };
     ouvintes['ui/notifications/tool-cancelled'] = function () { if (o.aoCancelar) o.aoCancelar(); };
@@ -163,7 +180,7 @@ var Ponte = (function () {
       })
       .catch(function () { if (o.aoSemHost) o.aoSemHost(); });
   }
-  return { iniciar: iniciar, linkSeguro: linkSeguro, abrirLink: abrirLink };
+  return { iniciar: iniciar, linkSeguro: linkSeguro, abrirLink: abrirLink, perguntar: perguntar, emHost: window.parent !== window };
 })();
 
 /* Funções de desenho comuns: texto só entra como texto. */
@@ -228,6 +245,33 @@ function emPartes(corpo, lista, desenharItem) {
   abrir(3);
   botao.addEventListener('click', function () { abrir(5); });
 }
+var ESPERA_DO_PEDIDO = 10000;
+/** Botão "Resumir aqui": pede o resumo na conversa. O pedido vai como fala da pessoa, então quem chama só põe
+ * nele texto fixo e número conferido, nunca nome ou descrição que veio da fonte. Sem resposta em 10 s vale como
+ * recusa, mas uma aceitação tardia (o host pode pedir confirmação) ainda corrige o texto. */
+function resumir(pedido) {
+  if (!pedido || !Ponte.emHost) return null;
+  var linha = el('div', 'acoes');
+  var b = el('button', 'resumir', 'Resumir aqui');
+  var aviso = el('div', 'texto fraco');
+  b.type = 'button';
+  b.dataset.testid = 'resumir';
+  aviso.setAttribute('role', 'status');
+  function fim(aceitou) {
+    b.disabled = aceitou;
+    b.textContent = aceitou ? 'Pedido enviado' : 'Resumir aqui';
+    aviso.textContent = aceitou ? '' : 'O assistente não recebeu o pedido. Escreva na conversa: ' + pedido;
+  }
+  b.addEventListener('click', function () {
+    b.disabled = true;
+    b.textContent = 'Enviando...';
+    aviso.textContent = '';
+    var espera = setTimeout(function () { fim(false); }, ESPERA_DO_PEDIDO);
+    Ponte.perguntar(pedido).then(function (aceitou) { clearTimeout(espera); fim(aceitou); });
+  });
+  linha.append(b, aviso);
+  return linha;
+}
 function faixa(texto, tipo) { return el('div', 'faixa ' + (tipo || ''), texto); }
 /** Resposta sem dado, que o conector único do IA.med (iamed-mcp) monta: convite para o plano ou fonte fora do ar. */
 function recado(r) {
@@ -280,7 +324,30 @@ function situacao(r) {
   return { texto: 'Vigente', classe: 'ok' };
 }
 
-function cartaoResolucao(r, compacto) {
+function dobra(titulo, textos, aberta) {
+  var d = el('details', 'artigo');
+  d.dataset.testid = 'artigo';
+  d.open = !!aberta;
+  d.append(el('summary', '', titulo));
+  textos.forEach(function (t) { d.append(el('div', 'texto', t)); });
+  return d;
+}
+/** Os artigos que a consulta escolheu. O Claude corta cartão alto: na primeira norma vai uma dobra por artigo,
+ * com o primeiro aberto; nas outras, uma dobra só com todos. */
+function artigosDaNorma(artigos, primeira) {
+  if (!primeira) return [dobra(artigos.length === 1 ? '1 artigo sobre o que você perguntou' : artigos.length + ' artigos sobre o que você perguntou', artigos, false)];
+  return artigos.map(function (texto, i) {
+    var m = /^(Art\.?\s*\d+(?:\.\d+)*\s*[ºo°]?(?:-[A-Z])?)[\s.:-]*/i.exec(texto);
+    return dobra(m ? m[1] : 'Artigo', [m ? texto.slice(m[0].length) : texto], i === 0);
+  });
+}
+
+function pedidoDeResumo(r) {
+  if (!/^\d{1,5}\/\d{4}$/.test(r.identificador || '')) return '';
+  return 'Resuma a Resolução CFM nº ' + r.identificador + ': o que ela determina, a quem se aplica e se está vigente, citando os artigos e o link do texto oficial.';
+}
+
+function cartaoResolucao(r, compacto, primeira) {
   var s = situacao(r);
   var c = el('article', 'item');
   c.dataset.testid = 'resolucao';
@@ -304,7 +371,9 @@ function cartaoResolucao(r, compacto) {
     c.append(el('div', 'texto fraco', rev));
   }
   if (!compacto) {
-    if (r.trecho_relevante) c.append(el('div', 'texto fraco trecho', 'Trecho: ' + r.trecho_relevante));
+    var artigos = r.artigos || [];
+    if (artigos.length) artigosDaNorma(artigos, primeira).forEach(function (n) { c.append(n); });
+    else if (r.trecho_relevante) c.append(el('div', 'texto fraco trecho', 'Trecho: ' + r.trecho_relevante));
     else if (r.texto_completo_disponivel === false) c.append(el('span', 'chip', 'O texto integral não foi baixado: a busca viu só a ementa. Abra a fonte antes de afirmar o que a norma diz.'));
     else c.append(el('span', 'chip', 'O termo não aparece no texto, mas isso não prova que a norma não trate do assunto.'));
   }
@@ -312,6 +381,8 @@ function cartaoResolucao(r, compacto) {
   var ligacoes = el('div', 'texto');
   [link(r.url_origem, 'Texto oficial no portal do CFM'), link(r.url_pdf, 'PDF')].forEach(function (a) { if (a) ligacoes.append(a); });
   if (ligacoes.firstChild) c.append(ligacoes);
+  var pedido = resumir(pedidoDeResumo(r));
+  if (pedido) c.append(pedido);
   return c;
 }
 
@@ -329,7 +400,7 @@ function desenhar(d) {
   if (d.aviso) raiz.append(faixa(avisoParaPessoa(d.aviso, Math.min(lista.length, LIMITE_CARTOES)), 'aviso'));
   var corpo = el('div', 'corpo');
   if (!lista.length) corpo.append(el('div', 'vazio', 'Nenhuma resolução casa com este tema na base.'));
-  emPartes(corpo, lista.slice(0, LIMITE_CARTOES), function (r) { return cartaoResolucao(r, false); });
+  emPartes(corpo, lista.slice(0, LIMITE_CARTOES), function (r) { return cartaoResolucao(r, false, r === lista[0]); });
   raiz.append(corpo);
   var pe = el('div', 'pe');
   pe.append(el('div', 'fonte', FRASE_FONTE));
