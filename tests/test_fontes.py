@@ -129,6 +129,18 @@ async def test_resposta_da_fonte_chega_igual(sse: bool) -> None:
     ]
 
 
+async def test_detalhe_da_norma_segue_para_o_cfm() -> None:
+    vistos: list[dict[str, Any]] = []
+
+    def destino(req: httpx.Request) -> httpx.Response:
+        vistos.append(json.loads(req.content)["params"]["arguments"])
+        return _ok({"total": 1}, False)
+
+    async with _http(_servidor(destino)) as c:
+        await _chamar(c, "t", "consultar_resolucao_cfm", tema="x", detalhe="consulta presencial")
+    assert vistos[0]["detalhe"] == "consulta presencial"
+
+
 async def test_sem_plano_recebe_aviso_de_acesso_e_nao_erro() -> None:
     async with _http(_servidor(lambda _r: httpx.Response(403, json={"erro": "x"}))) as c:
         r = await _chamar(c, "t", "buscar_samd_recentes")
