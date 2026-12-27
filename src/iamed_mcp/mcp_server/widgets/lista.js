@@ -23,7 +23,7 @@ function desenhar(estado) {
     c.appendChild(el("h3", "nome", item.titulo));
     if (item.resumo) c.appendChild(el("p", "resumo", item.resumo));
     var ch = chips(item); if (ch) c.appendChild(ch);
-    c.appendChild(acoes(item));
+    c.appendChild(acoes(item, true));
     return c;
   });
   var extras = [];

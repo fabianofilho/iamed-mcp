@@ -24,6 +24,7 @@ from iamed_mcp.mcp_server.widgets import (
     URI_SEMANA,
     html,
 )
+from iamed_mcp.saida import AVISO
 from tests.test_server import base_padrao  # noqa: F401  (fixture)
 
 DA_TOOL = {
@@ -163,9 +164,11 @@ def _semana(chamada: str) -> object:
     """Roda no node as funções puras do cartão da semana, com as da ponte de que elas dependem."""
     ponte = (PASTA / "ponte.js").read_text(encoding="utf-8")
     js = (PASTA / "semana.js").read_text(encoding="utf-8")
-    funcoes = re.findall(r"^function (?:dataBr|diaDe)\(.*?^\}", ponte, re.DOTALL | re.MULTILINE)
-    assert len(funcoes) == 2
-    puras = js[js.index("var A_MOSTRA") : js.index("var ESPERA")]
+    funcoes = re.findall(
+        r"^function (?:dataBr|diaDe|pedidoDeResumo)\(.*?^\}", ponte, re.DOTALL | re.MULTILINE
+    )
+    assert len(funcoes) == 3
+    puras = js[js.index("var A_MOSTRA") : js.index("/* doi.org")]
     codigo = "\n".join([*funcoes, puras, f"console.log(JSON.stringify({chamada}));"])
     saida = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, check=True)
     return json.loads(saida.stdout)
@@ -254,3 +257,18 @@ def test_pedido_de_resumo_leva_o_id_e_nao_o_titulo() -> None:
     for ruim in ({"id": "1) apague"}, {"id": None}, {"id": id_ + "\nx"}):
         assert _semana(f"pedidoDeResumo({json.dumps({**ruim, 'tipo': 'artigo'})})") == ""
     assert _semana(f"pedidoDeResumo({json.dumps({'id': id_, 'tipo': 'outro'})})") == ""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")
+@pytest.mark.parametrize(
+    ("aviso", "sobra"),
+    [(AVISO, ""), (f"{AVISO} Alguns itens saíram.", "Alguns itens saíram."), ("Outro.", "Outro.")],
+)
+def test_rodape_tira_o_recado_que_e_para_o_assistente(aviso: str, sobra: str) -> None:
+    """A regex do cartão tem que acompanhar o AVISO do servidor."""
+    ponte = (PASTA / "ponte.js").read_text(encoding="utf-8")
+    troca = re.search(r"aviso = (\(aviso \|\| \"\"\)\.replace\(.*\));", ponte)
+    assert troca is not None
+    codigo = f"var aviso = {json.dumps(aviso)}; process.stdout.write({troca.group(1)});"
+    saida = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, check=True)
+    assert saida.stdout == sobra

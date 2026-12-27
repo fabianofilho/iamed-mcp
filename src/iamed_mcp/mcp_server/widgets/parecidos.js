@@ -19,7 +19,7 @@ function desenhar(estado) {
     c.appendChild(el("h3", "nome", item.titulo));
     if (item.resumo) c.appendChild(el("p", "resumo", item.resumo));
     if (item.em_comum && item.em_comum.length) c.appendChild(el("p", "comum", "Em comum: " + item.em_comum.join(", ")));
-    c.appendChild(acoes(item));
+    c.appendChild(acoes(item, true));
     raiz.appendChild(c);
   });
   raiz.appendChild(rodapeAviso("", ["Comparação pelas palavras do título e do resumo: confira se o assunto é mesmo o mesmo."]));
