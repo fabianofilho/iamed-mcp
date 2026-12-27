@@ -197,6 +197,7 @@ class RespostaSemana(BaseModel):
     grupos: list[GrupoDaSemana]
     eventos_total: int
     eventos: list[ItemLista]
+    audios: dict[str, str]
     atualizado_em: str | None
     aviso: str
 

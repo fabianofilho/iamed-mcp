@@ -17,7 +17,7 @@ from iamed_mcp.corpus import montar_registros
 from iamed_mcp.fonte import Carga
 from iamed_mcp.mcp_server import server
 from iamed_mcp.mcp_server.server import definir_cache, mcp
-from iamed_mcp.mcp_server.widgets import PASTA, URI_PODCAST
+from iamed_mcp.mcp_server.widgets import PASTA, URI_PODCAST, URI_SEMANA
 from iamed_mcp.onda import Onda, Ondas
 from iamed_mcp.podcast import AUDIO_ORIGEM, audio_proprio, separar_capitulos
 from tests.test_server import AGORA, CacheFalso, _corpus
@@ -129,7 +129,25 @@ async def test_audio_de_fora_nao_sai_por_nenhuma_tool(base_podcast: None) -> Non
 async def test_cartao_declara_so_a_origem_do_audio(base_podcast: None) -> None:
     esperado = {"ui": {"csp": {"resourceDomains": [AUDIO_ORIGEM]}}}
     async with Client(mcp) as cliente:
-        assert (await cliente.read_resource(URI_PODCAST)).contents[0].meta == esperado
+        for uri in (URI_PODCAST, URI_SEMANA):
+            assert (await cliente.read_resource(uri)).contents[0].meta == esperado
+
+
+async def test_semana_leva_so_o_audio_proprio(base_podcast: None) -> None:
+    async with Client(mcp) as cliente:
+        r = await cliente.call_tool("resumo_da_semana", {"dias": 31, "por_tipo": 5})
+        dados = r.structured_content
+        assert dados is not None
+        assert dados["audios"] == {
+            f"00000000-0000-4000-8000-{1:012d}": BALDE + "podcast/a.mp3",
+            f"00000000-0000-4000-8000-{3:012d}": BALDE + "podcast/c.mp3",
+        }
+        assert "buzzsprout" not in str(r.content)
+        # Fora do que foi mostrado, o áudio não vai.
+        um = (
+            await cliente.call_tool("resumo_da_semana", {"dias": 31, "por_tipo": 1})
+        ).structured_content
+        assert um is not None and um["audios"] == {}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")

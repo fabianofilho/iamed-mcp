@@ -1,9 +1,4 @@
 var raiz = document.getElementById("raiz");
-/* O dia do evento como AAAA-MM-DD: sem hora (meia-noite UTC) vale o próprio dia. */
-function diaDe(iso) {
-  var fuso = /T00:00:00(\.0+)?(Z|\+00:00)$/.test(iso) ? "UTC" : "America/Sao_Paulo";
-  return new Date(iso).toLocaleDateString("sv-SE", { timeZone: fuso });
-}
 function parteDoDia(dia, opcoes) {
   opcoes.timeZone = "UTC";
   return new Date(dia + "T00:00:00Z").toLocaleDateString("pt-BR", opcoes).replace(/\.$/, "");
