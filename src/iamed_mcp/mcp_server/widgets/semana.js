@@ -34,6 +34,35 @@ function veiculo(item) {
   if (item.tipo !== "news" || !Ponte.urlSegura(item.fonte)) return "";
   return hostDe(item.fonte);
 }
+/* O pedido leva só o id: o título é texto de terceiros e entraria na conversa como fala da pessoa. */
+function pedidoDeResumo(item) {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.id || "")) return "";
+  var artigo = ["este artigo", "o que foi feito, o principal resultado e as limitações"];
+  var p = {
+    artigo: artigo, news: ["esta notícia", "o que aconteceu e por que importa para o médico"],
+    episodio: ["este episódio", "do que ele trata e os pontos principais"], aula: ["esta aula", "do que ela trata"],
+    evento: ["este evento", "do que trata, onde e quando"], conferencias: ["esta conferência", "do que trata, quando é e qual o prazo de envio"],
+    repo: ["este repositório", "para que serve"]
+  }[item.tipo];
+  return p ? "Resuma " + p[0] + " do IA.med: " + p[1] + ", com o link da fonte. (id " + item.id + ")" : "";
+}
+var ESPERA = 10000;
+/* O botão e o aviso de quando o assistente não aceita. Sem resposta em 10 s vale como recusa, mas
+ * uma aceitação tardia (o host pode pedir confirmação) ainda corrige o texto. */
+function resumir(pedido, titulo, cls) {
+  var b = el("button", cls, "Resumir aqui"), aviso = el("p", "resumir-aviso"); b.type = "button";
+  b.setAttribute("data-testid", "resumir"); aviso.hidden = true; aviso.setAttribute("role", "status");
+  function fim(aceitou) {
+    b.disabled = aceitou; b.textContent = aceitou ? "Pedido enviado" : "Resumir aqui"; aviso.hidden = aceitou;
+    aviso.textContent = aceitou ? "" : 'O assistente não recebeu o pedido. Escreva na conversa: resuma "' + titulo + '", do IA.med.';
+  }
+  b.addEventListener("click", function () {
+    b.disabled = true; b.textContent = "Enviando..."; aviso.hidden = true;
+    var espera = setTimeout(function () { fim(false); }, ESPERA);
+    Ponte.perguntar(pedido).then(function (aceitou) { clearTimeout(espera); fim(aceitou); });
+  });
+  return { no: b, aviso: aviso };
+}
 function relogio(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
 
 /* O som fica fora das abas: trocar de aba não para o episódio nem esconde o pausar. */
@@ -121,14 +150,18 @@ function desenhar(estado) {
       texto.appendChild(pe); topo.appendChild(texto); topo.appendChild(el("i", "seta"));
       if (item.resumo) dentro.appendChild(el("p", "resumo", resumoInteiro(item)));
       var a = el("div", "acoes"), app = Ponte.urlSegura(item.link_app), fonte = Ponte.urlSegura(item.fonte), toca = som(item);
+      var pedido = Ponte.emHost ? pedidoDeResumo(item) : "", resumo = pedido && resumir(pedido, item.titulo, toca ? "btn" : "btn primario");
+      if (resumo && !toca) { resumo.no.className += " largo"; a.appendChild(resumo.no); }
       if (toca) {
-        var o = el("button", "btn primario", "Ouvir aqui"); o.type = "button"; o.setAttribute("data-testid", "ouvir");
+        var o = el("button", "btn primario" + (resumo ? " largo" : ""), "Ouvir aqui"); o.type = "button"; o.setAttribute("data-testid", "ouvir");
         o.addEventListener("click", function () { player.tocar(item.titulo, toca); });
         a.appendChild(o);
+        if (resumo) a.appendChild(resumo.no);
       }
-      if (app) a.appendChild(botao(toca ? "btn" : "btn primario", app, "Abrir no app"));
+      if (app) a.appendChild(botao(toca || resumo ? "btn" : "btn primario", app, "Abrir no app"));
       if (fonte && !toca) a.appendChild(botao("btn", fonte, hostDe(fonte) === "open.spotify.com" ? "Ouvir no Spotify" : FONTE[item.tipo] || "Fonte"));
-      dentro.appendChild(a); c.appendChild(topo); c.appendChild(dentro);
+      dentro.appendChild(a); if (resumo) dentro.appendChild(resumo.aviso);
+      c.appendChild(topo); c.appendChild(dentro);
       function abrir(sim) { dentro.hidden = !sim; topo.setAttribute("aria-expanded", String(sim)); }
       topo.addEventListener("click", function () {
         var abre = dentro.hidden;

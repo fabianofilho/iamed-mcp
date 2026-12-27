@@ -63,13 +63,21 @@ var Ponte = (function () {
     ev.preventDefault();
     pedir("ui/open-link", { url: ev.currentTarget.href }).catch(function (e) { console.warn("[widget] open-link falhou", e); });
   }
+  /* Manda uma pergunta à conversa, como se a pessoa a digitasse. Devolve se o host aceitou.
+   * `content` é lista: é o que o pacote oficial valida, embora o texto da especificação mostre um objeto. */
+  function perguntar(texto) {
+    return pedir("ui/message", { role: "user", content: [{ type: "text", text: texto }] }).then(
+      function (r) { return !(r && r.isError); },
+      function (e) { console.warn("[widget] message falhou", e); return false; }
+    );
+  }
   function dadosDoResultado(r) {
     if (r && r.isError) return { erro: true };
     if (r && r.structuredContent && typeof r.structuredContent === "object") return { dados: r.structuredContent };
     var t = r && r.content && r.content.filter(function (c) { return c.type === "text"; })[0];
     try { return { dados: JSON.parse(t.text) }; } catch (e) { return { erro: true }; }
   }
-  return { conectar: conectar, urlSegura: urlSegura, abrir: abrir, dadosDoResultado: dadosDoResultado };
+  return { conectar: conectar, urlSegura: urlSegura, abrir: abrir, emHost: emHost, perguntar: perguntar, dadosDoResultado: dadosDoResultado };
 })();
 
 var ROTULO = { artigo: "Artigo", news: "News", episodio: "Podcast", aula: "Aula", evento: "Evento", conferencias: "Conferência", repo: "Repositório" };

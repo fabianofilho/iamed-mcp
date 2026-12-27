@@ -18,6 +18,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--acento); outlin
 .dentro { padding: 0 14px 14px; }
 .dentro .resumo { display: block; margin: 0 0 10px; font-size: 14px; }
 .dentro .btn { flex: 1 1 0; min-height: 44px; font-size: 14px; text-align: center; }
+.dentro .btn.largo { flex-basis: 100%; }
+.dentro .btn:disabled { opacity: .65; cursor: default; }
+.resumir-aviso { margin: 8px 0 0; color: var(--fg2); font-size: 13px; }
 .fim { display: flex; }
 .fim > * { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px; border: 0; background: transparent; color: var(--acento); font-size: 14px; font-weight: 600; text-decoration: none; }
 .fim > * + * { border-left: 1px solid var(--borda); }
