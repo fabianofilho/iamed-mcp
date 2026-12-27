@@ -53,7 +53,9 @@ body { font: 13px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; min-wi
 .chip { padding: 1px 8px; border-radius: 999px; background: var(--chip); font-size: 11px; overflow-wrap: anywhere; }
 .chip.esp { border: 1px solid var(--borda); background: transparent; }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--botao); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--botao); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer; }
+.btn:disabled { opacity: .65; cursor: default; }
+.resumir-aviso { flex-basis: 100%; margin: 0; color: var(--fg2); font-size: 12px; overflow-wrap: anywhere; }
 .btn.primario { background: var(--acento); color: var(--acento-fg); font-weight: 600; }
 .rodape { padding: 8px 14px; border-top: 1px solid var(--borda); background: var(--bg2); color: var(--fg2); font-size: 11px; }
 .rodape p { margin: 0 0 2px; }
