@@ -55,7 +55,7 @@ from .limite import LimitadorPorOrigem
 logger = logging.getLogger(__name__)
 
 # Ordem dos planos do app (med-ia-app, web/src/lib/tierAccess.ts, TIER_ORDER).
-PLANOS = ("interno", "residente", "especialista", "doutor", "pos-doc")
+PLANOS = ("interno", "residente", "especialista", "doutor", "pos-doc", "fellow")
 PAGINA_DE_PLANOS = "https://app.iamed.cc/planos"
 # O nome que a pessoa vê, antes do login (metadata) e depois dele (serverInfo).
 NOME = "IA.med MCP"
