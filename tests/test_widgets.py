@@ -51,8 +51,9 @@ async def test_recursos_listados_e_lidos(base_padrao: None) -> None:  # noqa: F8
         todos = {str(r.uri): r for r in (await cliente.list_resources()).resources}
         listados = {u: r for u, r in todos.items() if u.startswith("ui://")}
         assert set(listados) == set(DA_TOOL.values())
-        # O SKILL.md da skill iamed-consulta continua ali.
+        # Os SKILL.md das skills iamed-consulta e ia-na-medicina continuam ali.
         assert "skill://iamed-consulta/SKILL.md" in todos
+        assert "skill://ia-na-medicina/SKILL.md" in todos
         for uri in listados:
             assert listados[uri].mime_type == MIME
             conteudo = (await cliente.read_resource(uri)).contents[0]

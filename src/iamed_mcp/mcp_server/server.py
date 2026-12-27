@@ -127,7 +127,7 @@ mcp = MCPServer(
         "news, podcasts, aulas, eventos, conferências e repositórios. Somente leitura. "
         "Cada item traz link_app (página no app) e, quando há, a fonte original. " + AVISO
     ),
-    # Skill iamed-consulta (skill://iamed-consulta/SKILL.md): como buscar e citar.
+    # Skills: iamed-consulta (como buscar e citar) e ia-na-medicina (como julgar e curar).
     extensions=[ExtensaoSkills(carregar_skills())],
 )
 
