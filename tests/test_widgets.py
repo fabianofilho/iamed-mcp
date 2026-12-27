@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -156,3 +157,82 @@ def test_lista_longa_abre_em_partes() -> None:
         [[3, None]],
         [[3, "Ver mais 5 de 7"], [8, "Ver mais 2"], [10, None]],
     ]
+
+
+def _semana(chamada: str) -> object:
+    """Roda no node as funções puras do cartão da semana, com as da ponte de que elas dependem."""
+    ponte = (PASTA / "ponte.js").read_text(encoding="utf-8")
+    js = (PASTA / "semana.js").read_text(encoding="utf-8")
+    funcoes = re.findall(r"^function (?:dataBr|diaDe)\(.*?^\}", ponte, re.DOTALL | re.MULTILINE)
+    assert len(funcoes) == 2
+    puras = js[js.index("var A_MOSTRA") : js.index("/* doi.org")]
+    codigo = "\n".join([*funcoes, puras, f"console.log(JSON.stringify({chamada}));"])
+    saida = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, check=True)
+    return json.loads(saida.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")
+@pytest.mark.parametrize(
+    ("chamada", "esperado"),
+    [
+        ("periodo('2026-12-21', '2026-12-27')", "21 a 27 de dez"),
+        ("periodo('2026-11-30', '2026-12-06')", "30 de nov a 6 de dez"),
+        ("periodo('2026-12-27', '2026-12-27')", "27 de dez"),
+        ("[0, 1, 3].map(faltam)", ["Último dia", "Falta 1 dia", "Faltam 3 dias"]),
+        ("nomeCurto('AiMH 2027, 3rd International Conference')", "AiMH 2027"),
+        ("nomeCurto('Congresso')", "Congresso"),
+        ("resumoInteiro({resumo: 'um modelo foi tre', resumo_cortado: true})", "um modelo foi..."),
+        ("resumoInteiro({resumo: 'inteiro.', resumo_cortado: false})", "inteiro."),
+        ("listaNoApp({link_app: 'https://app.iamed.cc/news/1'})", "https://app.iamed.cc/news"),
+        (
+            "listaNoApp({link_app: 'https://app.iamed.cc/conferencias'})",
+            "https://app.iamed.cc/conferencias",
+        ),
+        ("quando({tipo: 'artigo', data: '2026-12-24T00:00:00+00:00'})", "24 de dez"),
+        (
+            "quando({tipo: 'conferencias', data: '2026-12-30T00:00:00Z'})",
+            "prazo de envio: 30 de dez",
+        ),
+    ],
+)
+def test_textos_do_cartao_da_semana(chamada: str, esperado: object) -> None:
+    assert _semana(chamada) == esperado
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="precisa do node")
+@pytest.mark.parametrize(
+    ("hoje", "esperado"),
+    [
+        ("2026-12-27", [3, "perto"]),
+        ("2026-12-30", [0, "perto"]),
+        ("2026-12-20", None),  # falta mais de uma semana
+        ("2027-01-10", None),  # conversa reaberta depois: prazo vencido não vira aviso
+    ],
+)
+def test_aviso_de_prazo(hoje: str, esperado: object) -> None:
+    eventos = json.dumps(
+        [
+            {"tipo": "evento", "data": "2026-12-28T00:00:00Z", "titulo": "congresso"},
+            {"tipo": "conferencias", "data": "2027-01-02T00:00:00Z", "titulo": "longe"},
+            {"tipo": "conferencias", "data": "2026-12-30T00:00:00Z", "titulo": "perto"},
+            {"tipo": "conferencias", "data": None, "titulo": "sem data"},
+        ]
+    )
+    chamada = (
+        "(function (p) { return p && [p.dias, p.item.titulo]; })"
+        f"(prazoPerto({eventos}, '{hoje}'))"
+    )
+    assert _semana(chamada) == esperado
+
+
+async def test_icone_do_servidor_cabe_nas_regras_do_claude(base_padrao: None) -> None:  # noqa: F811
+    """PNG em data URI, 64 a 128 px, até 10 KB, e serverInfo abaixo de 16 mil caracteres."""
+    async with Client(mcp) as cliente:
+        info = cliente.server_info
+        assert info is not None and info.icons is not None and len(info.icons) == 1
+        prefixo = "data:image/png;base64,"
+        assert info.icons[0].src.startswith(prefixo)
+        dados = base64.b64decode(info.icons[0].src.removeprefix(prefixo))
+        assert len(dados) < 10_000
+        assert 64 <= int.from_bytes(dados[16:20]) == int.from_bytes(dados[20:24]) <= 128
+        assert len(info.model_dump_json(exclude_none=True)) < 16_000

@@ -49,7 +49,9 @@ var Ponte = (function () {
     if (window.ResizeObserver) {
       var ultimo = 0;
       new ResizeObserver(function () {
-        var h = Math.ceil(document.documentElement.scrollHeight);
+        /* A altura do conteúdo, e não o scrollHeight da página: esse nunca fica menor que a
+         * moldura, e o cartão que encolhe (aba menor, item fechado) deixaria um vão embaixo. */
+        var h = Math.ceil(document.body.getBoundingClientRect().height);
         if (h !== ultimo) { ultimo = h; avisar("ui/notifications/size-changed", { height: h }); }
       }).observe(document.body);
     }
@@ -101,6 +103,11 @@ function dataBr(iso) {
   /* Meia-noite UTC é data sem hora: no fuso de São Paulo viraria o dia anterior. */
   var fuso = /T00:00:00(\.0+)?(Z|\+00:00)$/.test(iso) ? "UTC" : "America/Sao_Paulo";
   return isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: fuso });
+}
+/* O dia do evento como AAAA-MM-DD: sem hora (meia-noite UTC) vale o próprio dia. */
+function diaDe(iso) {
+  var fuso = /T00:00:00(\.0+)?(Z|\+00:00)$/.test(iso) ? "UTC" : "America/Sao_Paulo";
+  return new Date(iso).toLocaleDateString("sv-SE", { timeZone: fuso });
 }
 /* Em conferência a data da base é o prazo para enviar trabalho, não o dia do congresso. */
 function dataItem(item) {

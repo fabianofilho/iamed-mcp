@@ -115,12 +115,24 @@ ICONE = [
     )
 ]
 
+# O do servidor é PNG, e um só: o Claude descarta SVG em data URI no serverInfo, recusa acima
+# de 10 KB e ignora o serverInfo inteiro acima de uns 16 mil caracteres. E vai em
+# toda resposta, por isso a paleta curta: é a marca.png reduzida, sem redesenho.
+ICONE_DO_SERVIDOR = [
+    Icon(
+        src="data:image/png;base64,"
+        + base64.b64encode((Path(__file__).parent / "icone.png").read_bytes()).decode(),
+        mime_type="image/png",
+        sizes=["96x96"],
+    )
+]
+
 mcp = MCPServer(
     # O aplicativo sugere este nome ao adicionar o conector; "iamed-mcp" virava "Iamed MCP".
     NOME,
     title=NOME,
     website_url="https://iamed.cc/mcps",
-    icons=ICONE,
+    icons=ICONE_DO_SERVIDOR,
     version="0.1.0",
     instructions=(
         "Conteúdo publicado do IA.med (app.iamed.cc) sobre IA aplicada à medicina: artigos, "
@@ -489,9 +501,10 @@ def widget_agenda() -> str:
     URI_SEMANA,
     name="resumo_da_semana",
     title="Resumo da semana do IA.med",
-    description="O que saiu no período, por tipo, com link no app e fonte (MCP App).",
+    description="O que saiu no período, em abas por tipo, com o áudio do podcast (MCP App).",
     mime_type=MIME,
     icons=ICONE,
+    meta={"ui": {"csp": {"resourceDomains": [AUDIO_ORIGEM]}}},
 )
 def widget_semana() -> str:
     return html(URI_SEMANA)
@@ -577,7 +590,7 @@ async def resumo_da_semana(
     `grupos` traz, por tipo, o `total` do período e os `por_tipo` mais recentes, com resumo
     de até 200 caracteres; o resto está em listar_recentes, com `tipos` e `dias`.
     `eventos` são os que começam nos próximos `dias` e as conferências cujo prazo de
-    submissão vence neles.
+    submissão vence neles. `audios` tem o MP3 dos episódios do IA.med mostrados, por id.
 
     Args:
         dias: tamanho do período, de 1 a 31.
@@ -598,6 +611,14 @@ async def resumo_da_semana(
     itens = [[_item_lista(r, RESUMO_SEMANA) for r in rs[:por_tipo]] for _, rs in resultado.grupos]
     eventos = [_item_lista(r, RESUMO_SEMANA) for r in resultado.eventos[:por_tipo]]
     cortou = _caber([*itens, eventos])
+    # O MP3 dos episódios do IA.med que ficaram na resposta, por id: o cartão toca ali mesmo.
+    mostrados_ids = {item.id for lista in itens for item in lista}
+    audios = {
+        r.id: r.audio
+        for _, rs in resultado.grupos
+        for r in rs[:por_tipo]
+        if r.audio and r.id in mostrados_ids
+    }
     _registrar("resumo_da_semana", inicio, "ok" if total else "vazio", n=total, **campos)
     return RespostaSemana(
         de=resultado.de.isoformat(),
@@ -609,6 +630,7 @@ async def resumo_da_semana(
         ],
         eventos_total=len(resultado.eventos),
         eventos=eventos,
+        audios=audios,
         atualizado_em=_iso(corpus.carregado_em),
         aviso=_avisos(corpus, [_AVISO_CORTE] if cortou else []),
     )
