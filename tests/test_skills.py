@@ -31,12 +31,25 @@ async def _pedir(cliente: Client, metodo: str, params: RequestParams) -> dict[st
 
 def test_skill_carrega_com_nome_e_descricao_validos() -> None:
     skills = carregar()
-    assert [s.nome for s in skills] == ["iamed-consulta"]
-    skill = skills[0]
+    assert [s.nome for s in skills] == ["ia-na-medicina", "iamed-consulta"]
+    skill = next(s for s in skills if s.nome == "iamed-consulta")
     assert skill.uri == URI
     assert skill.frontmatter["metadata"] == {"version": "1.2.0"}
     assert "buscar" in skill.texto and "link_app" in skill.texto
     # Texto do IA.med: sem travessão nem aspas curvas.
+    assert not any(c in skill.texto for c in "—–“”‘’")
+
+
+def test_skill_ia_na_medicina_e_complementar_a_de_consulta() -> None:
+    skill = next(s for s in carregar() if s.nome == "ia-na-medicina")
+    assert skill.uri == "skill://ia-na-medicina/SKILL.md"
+    assert skill.frontmatter["metadata"] == {"version": "1.0.0"}
+    # As duas skills se apontam: esta julga e cura, a outra consulta e cita.
+    assert "iamed-consulta" in skill.texto
+    assert "iamed-consulta" in skill.frontmatter["description"]
+    # Só usa tools que existem.
+    for tool in ("buscar", "listar_recentes", "abrir_item", "itens_parecidos"):
+        assert f"`{tool}`" in skill.texto
     assert not any(c in skill.texto for c in "—–“”‘’")
 
 
@@ -66,8 +79,9 @@ async def test_skills_list_e_get_com_digest_do_arquivo_lido() -> None:
         lista = await _pedir(cliente, "skills/list", PaginatedRequestParams())
         assert lista["resultType"] == "complete"
         assert lista["cacheScope"] == "public"
-        (entrada,) = lista["skills"]
-        assert entrada["uri"] == URI
+        nomes = {e["frontmatter"]["name"] for e in lista["skills"]}
+        assert nomes == {"iamed-consulta", "ia-na-medicina"}
+        (entrada,) = (e for e in lista["skills"] if e["uri"] == URI)
         assert entrada["frontmatter"]["name"] == "iamed-consulta"
 
         obtida = await _pedir(cliente, "skills/get", SkillsGetParams(uri=URI))
