@@ -65,7 +65,7 @@
     "consultar_resolucao_cfm": {
       "origem": "radar-cfm-mcp",
       "titulo": "Resoluções do CFM por tema",
-      "descricao": "Consulta resoluções do CFM relacionadas a um tema.\n\nDevolve as resoluções mais relevantes, com número, ano, data, ementa, o\ntrecho em volta do termo buscado e sempre a URL de origem. Resoluções\nrevogadas vêm com vigente=false e o número da que as substituiu.\n\nA resposta traz `total` (quantas casam na base) e `retornados` (quantas\nvieram). Com `truncado=true`, há mais resoluções sobre o tema além das\ndevolvidas, e um `limite` maior as traz.\n\n`trecho_relevante=null` significa que o termo não aparece no texto, e não\nque a norma não trate do assunto. Nesse caso a resolução casou pela ementa\nou pelo índice, e o conteúdo dela está na URL.\n\nUm trecho não equivale à posição do CFM: ela está no texto integral, no link\nque acompanha cada resolução.\n\nArgs:\n    tema: assunto a buscar, por exemplo \"telemedicina\" ou \"inteligência artificial\".\n    apenas_vigentes: quando True, omite as resoluções já revogadas.\n    limite: quantas resoluções trazer, no máximo 100. Aumente para ver além das\n        mais relevantes.\n",
+      "descricao": "Consulta resoluções do CFM relacionadas a um tema.\n\nDevolve as resoluções mais relevantes, com número, ano, data, ementa, o\ntrecho em volta do termo buscado e sempre a URL de origem. Resoluções\nrevogadas vêm com vigente=false e o número da que as substituiu.\n\nA resposta traz `total` (quantas casam na base) e `retornados` (quantas\nvieram). Com `truncado=true`, há mais resoluções sobre o tema além das\ndevolvidas, e um `limite` maior as traz.\n\n`trecho_relevante=null` significa que o termo não aparece no texto, e não\nque a norma não trate do assunto. Nesse caso a resolução casou pela ementa\nou pelo índice, e o conteúdo dela está na URL.\n\nUm trecho não equivale à posição do CFM: ela está no texto integral, no link\nque acompanha cada resolução.\n\nArgs:\n    tema: assunto a buscar, por exemplo \"telemedicina\" ou \"inteligência artificial\".\n    apenas_vigentes: quando True, omite as resoluções já revogadas.\n    limite: quantas resoluções trazer, no máximo 100. Aumente para ver além das\n        mais relevantes.\n    detalhe: o ponto da norma que interessa, em poucas palavras, por exemplo\n        \"consulta presencial intervalo\". Com ele, as 10 primeiras resoluções trazem em\n        `artigos` os artigos que mais tratam desse ponto, quando a base tem o texto.\n",
       "cartao": "cfm-consulta",
       "entrada": {
         "type": "object",
@@ -85,6 +85,19 @@
             "minimum": 1,
             "title": "Limite",
             "type": "integer"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detalhe"
           }
         },
         "required": [

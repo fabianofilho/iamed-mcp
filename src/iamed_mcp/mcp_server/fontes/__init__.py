@@ -241,6 +241,7 @@ def _cfm(registrar: Registrador, vizinho: Vizinho) -> None:
         tema: str,
         apenas_vigentes: bool = True,
         limite: Annotated[int, Field(ge=1, le=100)] = 10,
+        detalhe: Annotated[str | None, Field(max_length=200)] = None,
     ) -> CallToolResult:
         return await vizinho.chamar(
             ctx,
@@ -248,6 +249,7 @@ def _cfm(registrar: Registrador, vizinho: Vizinho) -> None:
             tema=tema,
             apenas_vigentes=apenas_vigentes,
             limite=limite,
+            **({"detalhe": detalhe} if detalhe else {}),
         )
 
     async def monitorar_novas_resolucoes(
