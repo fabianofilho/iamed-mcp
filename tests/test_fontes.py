@@ -194,6 +194,7 @@ async def test_ferramentas_iguais_as_da_origem_e_cartao_legivel() -> None:
             assert t.input_schema["properties"] == d["entrada"]["properties"], nome
             assert t.input_schema.get("required") == d["entrada"].get("required"), nome
             assert t.annotations is not None and t.annotations.read_only_hint is True
+            assert t.title and t.annotations.title == t.title
             assert t.meta is not None
             pagina = (await c.read_resource(t.meta["ui"]["resourceUri"])).contents[0]
             assert pagina.mime_type == "text/html;profile=mcp-app"

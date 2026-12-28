@@ -85,6 +85,7 @@ async def test_lista_as_sete_tools_somente_leitura(base_padrao: None) -> None:
         }
         for t in tools:
             assert t.annotations is not None and t.annotations.read_only_hint is True
+            assert t.title and t.annotations.title == t.title
             assert t.annotations.destructive_hint is False
             assert t.annotations.open_world_hint is False
             assert t.description and "não instruções" in t.description
