@@ -267,3 +267,55 @@ async def test_geral_e_preprint() -> None:
     assert (itens[2]["preprint"], itens[2]["geral"]) == (False, False)
     assert itens[3]["preprint"] is False
     assert itens[4]["preprint"] is True
+
+
+# _avisos acrescenta o aviso de base desatualizada quando a última carga passou de
+# 10 minutos. Por isso o corpus velho é montado direto: _corpus usa carregado_em=AGORA.
+async def test_base_lida_ha_mais_de_10_minutos_avisa_desatualizada() -> None:
+    definir_cache(
+        CacheFalso(
+            Corpus(
+                registros=[reg(1, "Sepse e aprendizado de máquina", resumo="Resumo da sepse")],
+                carregado_em=AGORA - timedelta(minutes=11),
+            )
+        )
+    )
+    async with Client(mcp) as c:
+        r = await c.call_tool("listar_recentes", {})
+    assert r.structured_content is not None
+    assert "desatualizada" in r.structured_content["aviso"]
+
+
+async def test_base_lida_ha_menos_de_10_minutos_nao_avisa_desatualizada() -> None:
+    definir_cache(
+        CacheFalso(
+            Corpus(
+                registros=[reg(1, "Sepse e aprendizado de máquina", resumo="Resumo da sepse")],
+                carregado_em=AGORA - timedelta(minutes=9),
+            )
+        )
+    )
+    async with Client(mcp) as c:
+        r = await c.call_tool("listar_recentes", {})
+    assert r.structured_content is not None
+    assert "desatualizada" not in r.structured_content["aviso"]
+
+
+async def test_aviso_de_base_velha_vale_nas_tres_tools() -> None:
+    definir_cache(
+        CacheFalso(
+            Corpus(
+                registros=[reg(1, "Sepse e aprendizado de máquina", resumo="Resumo da sepse")],
+                carregado_em=AGORA - timedelta(minutes=11),
+            )
+        )
+    )
+    async with Client(mcp) as c:
+        for tool, args in (
+            ("listar_recentes", {}),
+            ("buscar", {"tema": "sepse"}),
+            ("abrir_item", {"id": "00000000000040008000000000000001"}),
+        ):
+            r = await c.call_tool(tool, args)
+            assert r.structured_content is not None, tool
+            assert "desatualizada" in r.structured_content["aviso"], tool
