@@ -193,6 +193,11 @@ def _cartao(mcp: MCPServer, nome: str, titulo: str, icones: list[Icon]) -> str:
     return uri
 
 
+def com_titulo(anotacoes: ToolAnnotations, titulo: str) -> ToolAnnotations:
+    """As mesmas marcas, com o título: o diretório do Claude lê o nome por aqui."""
+    return anotacoes.model_copy(update={"title": titulo})
+
+
 def _registrador(mcp: MCPServer, icones: list[Icon], anotacoes: ToolAnnotations) -> Registrador:
     def registrar(funcao: Callable[..., Any]) -> None:
         d = definicoes()[funcao.__name__]
@@ -201,7 +206,7 @@ def _registrador(mcp: MCPServer, icones: list[Icon], anotacoes: ToolAnnotations)
             funcao,
             title=d["titulo"],
             description=d["descricao"],
-            annotations=anotacoes,
+            annotations=com_titulo(anotacoes, d["titulo"]),
             icons=icones,
             meta=meta_da_tool(uri),
         )

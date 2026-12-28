@@ -308,7 +308,7 @@ def widget_item() -> str:
 
 @mcp.tool(
     title="Novidades de IA na medicina",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Novidades de IA na medicina"),
     icons=ICONE,
     meta=meta_da_tool(URI_LISTA),
 )
@@ -383,7 +383,7 @@ async def listar_recentes(
 
 @mcp.tool(
     title="Buscar na base do IA.med",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Buscar na base do IA.med"),
     icons=ICONE,
     meta=meta_da_tool(URI_LISTA),
 )
@@ -447,7 +447,7 @@ async def buscar(
 
 @mcp.tool(
     title="Abrir um item do IA.med",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Abrir um item do IA.med"),
     icons=ICONE,
     meta=meta_da_tool(URI_ITEM),
 )
@@ -524,7 +524,7 @@ def widget_parecidos() -> str:
 
 @mcp.tool(
     title="Agenda de eventos e prazos",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Agenda de eventos e prazos"),
     icons=ICONE,
     meta=meta_da_tool(URI_AGENDA),
 )
@@ -575,7 +575,7 @@ async def agenda_eventos(
 
 @mcp.tool(
     title="Resumo da semana",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Resumo da semana"),
     icons=ICONE,
     meta=meta_da_tool(URI_SEMANA),
 )
@@ -638,7 +638,7 @@ async def resumo_da_semana(
 
 @mcp.tool(
     title="Itens parecidos",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Itens parecidos"),
     icons=ICONE,
     meta=meta_da_tool(URI_PARECIDOS),
 )
@@ -731,7 +731,7 @@ def _episodio(registro: Registro, audio: str, onda: Onda | None) -> Episodio:
 
 @mcp.tool(
     title="Tocar o podcast do IA.med",
-    annotations=_SOMENTE_LEITURA,
+    annotations=fontes.com_titulo(_SOMENTE_LEITURA, "Tocar o podcast do IA.med"),
     icons=ICONE,
     meta=meta_da_tool(URI_PODCAST),
 )
