@@ -916,7 +916,7 @@ def main() -> None:
 
     ligadas = fontes.ligar(mcp, config, ICONE, _SOMENTE_LEITURA)
     if ligadas:
-        mcp._lowlevel_server.instructions = (mcp.instructions or "") + fontes.INSTRUCOES
+        mcp._lowlevel_server.instructions = (mcp.instructions or "") + fontes.instrucoes(ligadas)
         logger.info("fontes ligadas: %s", ", ".join(ligadas))
 
     app_mcp: Any = mcp.streamable_http_app(

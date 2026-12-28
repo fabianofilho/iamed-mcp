@@ -89,11 +89,12 @@ class Config(BaseSettings):
     # servidor de autorização com os endpoints nesse domínio. Vazio = como antes.
     mcp_login_auth_publica: str = Field(default="")
 
-    # --- fontes vizinhas (IAM-57) ---
-    # URL do MCP da Anvisa e do CFM nesta máquina (ex.: http://127.0.0.1:8101/mcp).
+    # --- fontes vizinhas (IAM-57, IAM-69) ---
+    # URL do MCP da Anvisa, do CFM e do Galeno nesta máquina (ex.: http://127.0.0.1:8101/mcp).
     # Vazio = a ferramenta não existe aqui, como sempre foi.
     fonte_anvisa_url: str = Field(default="")
     fonte_cfm_url: str = Field(default="")
+    fonte_galeno_url: str = Field(default="")
 
     @field_validator("mcp_login_emissores", mode="before")
     @classmethod
@@ -120,6 +121,7 @@ def carregar_config() -> Config:
     for nome, url in (
         ("FONTE_ANVISA_URL", config.fonte_anvisa_url),
         ("FONTE_CFM_URL", config.fonte_cfm_url),
+        ("FONTE_GALENO_URL", config.fonte_galeno_url),
     ):
         # O pedido leva o token de quem chama: ele não pode sair desta máquina.
         if url and urlsplit(url).hostname not in ("127.0.0.1", "localhost", "::1"):

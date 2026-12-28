@@ -1,4 +1,4 @@
-"""Anvisa e CFM dentro deste conector (IAM-57): repasse do login, convite e fonte fora do ar."""
+"""Anvisa, CFM e Galeno dentro deste conector: repasse do login, convite e fonte fora do ar."""
 
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ from iamed_mcp.mcp_server.server import _SOMENTE_LEITURA, ICONE
 
 ANVISA = "http://127.0.0.1:8101/mcp"
 CFM = "http://127.0.0.1:8102/mcp"
+GALENO = "http://127.0.0.1:8104/mcp"
+TODAS = {"fonte_anvisa_url": ANVISA, "fonte_cfm_url": CFM, "fonte_galeno_url": GALENO}
 Destino = Callable[[httpx.Request], Any]
 
 
@@ -27,7 +29,7 @@ def _servidor(destino: Destino, **config: Any) -> MCPServer:
     mcp = MCPServer("teste")
     fontes.ligar(
         mcp,
-        Config(**({"fonte_anvisa_url": ANVISA, "fonte_cfm_url": CFM} | config)),
+        Config(**(TODAS | config)),
         ICONE,
         _SOMENTE_LEITURA,
         httpx.AsyncClient(transport=httpx.MockTransport(destino)),
@@ -152,6 +154,32 @@ async def test_sem_plano_recebe_aviso_de_acesso_e_nao_erro() -> None:
     assert not r.get("isError")
 
 
+async def test_protocolo_vai_ao_galeno_e_pede_o_plano_especialista() -> None:
+    vistos: list[dict[str, Any]] = []
+
+    def destino(req: httpx.Request) -> httpx.Response:
+        vistos.append(json.loads(req.content)["params"] | {"url": str(req.url)})
+        return httpx.Response(403, json={"erro": "x"})
+
+    async with _http(_servidor(destino)) as c:
+        r = await _chamar(c, "t", "buscar_pcdt", doenca_ou_condicao="asma", detalhe="inclusão")
+    assert vistos == [
+        {
+            "name": "buscar_pcdt",
+            "arguments": {"doenca_ou_condicao": "asma", "limite": 10, "detalhe": "inclusão"},
+            "url": GALENO,
+        }
+    ]
+    texto = r["structuredContent"]["recado"]["texto"]
+    assert "Protocolos do SUS" in texto and "plano Especialista" in texto
+
+
+def test_instrucoes_so_falam_das_fontes_ligadas() -> None:
+    sem = fontes.instrucoes(["Anvisa", "CFM"])
+    assert "Anvisa (plano Residente" in sem and "PCDT" not in sem
+    assert "só para consulta (plano Especialista" in fontes.instrucoes(["Protocolos do SUS"])
+
+
 def _cai(_r: httpx.Request) -> httpx.Response:
     raise httpx.ConnectError("recusado")
 
@@ -202,7 +230,7 @@ async def test_ferramentas_iguais_as_da_origem_e_cartao_legivel() -> None:
 
 
 async def test_sem_url_nada_muda() -> None:
-    mcp = _servidor(_cai, fonte_anvisa_url="", fonte_cfm_url="")
+    mcp = _servidor(_cai, fonte_anvisa_url="", fonte_cfm_url="", fonte_galeno_url="")
     async with Client(mcp) as c:
         assert (await c.list_tools()).tools == []
 
@@ -213,6 +241,8 @@ async def test_sem_url_nada_muda() -> None:
         ({"FONTE_ANVISA_URL": "https://mcp.exemplo.com/mcp"}, "loopback"),
         ({"FONTE_CFM_URL": "http://127.0.0.1.exemplo.com/mcp"}, "loopback"),
         ({"FONTE_CFM_URL": CFM, "MCP_LOGIN": ""}, "exige MCP_LOGIN"),
+        ({"FONTE_GALENO_URL": "https://mcp.exemplo.com/mcp"}, "loopback"),
+        ({"FONTE_GALENO_URL": GALENO, "MCP_LOGIN": ""}, "exige MCP_LOGIN"),
     ],
 )
 def test_token_nao_sai_da_maquina(

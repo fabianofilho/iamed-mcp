@@ -3,7 +3,7 @@
     "consultar_status_medicamento": {
       "origem": "anvisa-mcp",
       "titulo": "Registro de medicamento na Anvisa",
-      "descricao": "Consulta o status do registro de um medicamento na Anvisa.\n\nBusca por nome comercial, princípio ativo ou número de registro e devolve os\nregistros que casam, com situação ('Ativo' ou 'Inativo', como o arquivo aberto\nda Anvisa publica), número de registro, data de vencimento do registro,\nempresa detentora e categoria.\n\n**Um princípio ativo comum tem centenas de registros**, um por detentor e\napresentação: \"dipirona\" casa com 557. A resposta traz `total` (quantos casam\nna base inteira) e `retornados` (quantos vieram aqui). Com `truncado`\nTrue, os resultados são só uma parte, e o número que existe é o `total`.\n\n`coletado_em` diz quando a base foi atualizada pela última vez a partir do\narquivo da Anvisa; acima de 48 horas a resposta traz aviso.\n\nTermo sem correspondência devolve lista vazia. Com a base indisponível, o\nserviço público devolve erro, que não diz nada sobre o medicamento.\n\nArgs:\n    termo: nome comercial ou princípio ativo (trecho, sem precisar de acento),\n        ex.: \"dipirona\", ou número de registro, com ou sem pontos,\n        ex.: \"1.0582.0010\". O número de 13 dígitos da apresentação também serve.\n    limite: quantos registros trazer, de 1 a 200. Aumente para ver além dos\n        primeiros.\n",
+      "descricao": "Consulta o status do registro de um medicamento na Anvisa.\n\nBusca por nome comercial, princípio ativo ou número de registro e devolve os\nregistros que casam, com situação ('Ativo' ou 'Inativo', como o arquivo aberto\nda Anvisa publica), número de registro, data de vencimento do registro,\nempresa detentora e categoria.\n\nAceita várias palavras em qualquer ordem (ex.: \"amoxicilina clavulanato\"), e a\ndose é ignorada, porque a base não traz dose.\n\n**Um princípio ativo comum tem centenas de registros**, um por detentor e\napresentação: \"dipirona\" casa com 557. A resposta traz `total` (quantos casam\nna base inteira) e `retornados` (quantos vieram aqui). Com `truncado`\nTrue, os resultados são só uma parte, e o número que existe é o `total`.\n\n`coletado_em` diz quando a base foi atualizada pela última vez a partir do\narquivo da Anvisa; acima de 48 horas a resposta traz aviso.\n\nTermo sem correspondência devolve lista vazia. Com a base indisponível, o\nserviço público devolve erro, que não diz nada sobre o medicamento.\n\nArgs:\n    termo: nome comercial ou princípio ativo (trecho, sem precisar de acento),\n        ex.: \"dipirona\", ou número de registro, com ou sem pontos,\n        ex.: \"1.0582.0010\". O número de 13 dígitos da apresentação também serve.\n    limite: quantos registros trazer, de 1 a 200. Aumente para ver além dos\n        primeiros.\n",
       "cartao": "anvisa-registro",
       "entrada": {
         "type": "object",
@@ -135,6 +135,45 @@
           }
         },
         "title": "monitorar_novas_resolucoesArguments"
+      }
+    },
+    "buscar_pcdt": {
+      "origem": "galeno-mcp",
+      "titulo": "Protocolos clínicos do SUS (PCDT)",
+      "descricao": "Acha o PCDT vigente do Ministério da Saúde para uma doença ou condição.\n\nPCDT é o Protocolo Clínico e Diretrizes Terapêuticas do SUS. A busca é pelo nome,\nsem acento, com algumas siglas (\"HAS\", \"DPOC\", \"DM2\"). Se o nome não casar, vêm os\nprotocolos que só citam o termo no texto, com origem=\"texto\" e um aviso: muitas vezes\nnão são o PCDT da condição.\n\nÉ consulta a documento público: devolve condição, portaria, links do PDF completo e do\nresumido, seções e, com `detalhe`, trechos literais. Não analisa caso de paciente, não\nresume e não recomenda conduta. O protocolo completo está no link do PDF.\n\n`total` conta quantos casam na base e `retornados`, quantos vieram. O status vem dos\ndados abertos e só existe para parte dos PCDTs; null não indica protocolo sem aprovação.\n\nArgs:\n    doenca_ou_condicao: nome da doença ou condição, por exemplo \"asma\".\n    limite: quantos protocolos trazer, de 1 a 100 pelo nome e até 20 pelo texto.\n    detalhe: o assunto dentro do protocolo, em poucas palavras, por exemplo\n        \"critérios de inclusão\". É tema, não caso: dado de paciente não faz parte dele.\n",
+      "cartao": "galeno-consulta",
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "doenca_ou_condicao": {
+            "title": "Doenca Ou Condicao",
+            "type": "string"
+          },
+          "limite": {
+            "default": 10,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detalhe"
+          }
+        },
+        "required": [
+          "doenca_ou_condicao"
+        ],
+        "title": "buscar_pcdtArguments"
       }
     }
   }

@@ -57,6 +57,7 @@ def _subir(**extra: str) -> dict[str, object]:
         "MCP_LOGIN_RECURSO": "https://host.exemplo/iamed/mcp",
         "FONTE_ANVISA_URL": "",
         "FONTE_CFM_URL": "",
+        "FONTE_GALENO_URL": "",
     }
     saida = subprocess.run(
         [sys.executable, "-c", ROTEIRO],
@@ -75,12 +76,15 @@ FONTES = {
     "buscar_samd_recentes",
     "consultar_resolucao_cfm",
     "monitorar_novas_resolucoes",
+    "buscar_pcdt",
 }
 
 
 def test_com_as_fontes_o_conector_anuncia_tudo_e_entrega_os_cartoes() -> None:
     dados = _subir(
-        FONTE_ANVISA_URL="http://127.0.0.1:8101/mcp", FONTE_CFM_URL="http://127.0.0.1:8102/mcp"
+        FONTE_ANVISA_URL="http://127.0.0.1:8101/mcp",
+        FONTE_CFM_URL="http://127.0.0.1:8102/mcp",
+        FONTE_GALENO_URL="http://127.0.0.1:8104/mcp",
     )
     ferramentas, cartoes = dados["ferramentas"], dados["cartoes"]
     assert isinstance(ferramentas, list) and isinstance(cartoes, dict)
