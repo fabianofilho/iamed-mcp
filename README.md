@@ -115,17 +115,19 @@ prefixo (`https://mcp.iamed.cc/iamed`) como emissor e serve em
 (RFC 8414) com os endpoints em `auth.iamed.cc`. O caminho da RFC, na raiz do host,
 chega aqui por uma rota do Traefik da VPS. O token segue com o `iss` do Supabase.
 
-### Anvisa e CFM no mesmo conector (desligado por padrão)
+### Anvisa, CFM e Galeno no mesmo conector (desligado por padrão)
 
-Com as duas variáveis abaixo, este conector ganha as ferramentas e os cartões do
-[anvisa-mcp](https://github.com/fabianofilho/anvisa-mcp) e do
-[radar-cfm-mcp](https://github.com/fabianofilho/radar-cfm-mcp), que rodam na mesma máquina.
+Com as variáveis abaixo, este conector ganha as ferramentas e os cartões do
+[anvisa-mcp](https://github.com/fabianofilho/anvisa-mcp), do
+[radar-cfm-mcp](https://github.com/fabianofilho/radar-cfm-mcp) e a consulta de protocolos do
+[galeno-mcp](https://github.com/fabianofilho/galeno-mcp), que rodam na mesma máquina.
 A pessoa adiciona um conector só. Sem as variáveis, nada muda.
 
 | Variável | Para quê |
 | --- | --- |
 | `FONTE_ANVISA_URL` | MCP da Anvisa nesta máquina, por exemplo `http://127.0.0.1:8101/mcp` |
 | `FONTE_CFM_URL` | MCP do CFM nesta máquina, por exemplo `http://127.0.0.1:8102/mcp` |
+| `FONTE_GALENO_URL` | MCP do Galeno nesta máquina, por exemplo `http://127.0.0.1:8104/mcp`. Pede o plano Especialista |
 
 O pedido vai com o login de quem chamou, e é a fonte que confere o plano. Por isso o
 endereço só pode ser de loopback e `MCP_LOGIN` precisa estar ligado: fora disso o servidor
@@ -136,8 +138,8 @@ As definições e os cartões são cópias, porque a conta sem plano não pode n
 ferramentas na origem. Mudou lá, copie aqui:
 
 ```bash
-uv run python scripts/copiar_fontes.py ~/pasta-com-os-dois-clones             # copia
-uv run python scripts/copiar_fontes.py ~/pasta-com-os-dois-clones --conferir  # só compara
+uv run python scripts/copiar_fontes.py ~/pasta-com-os-clones             # copia
+uv run python scripts/copiar_fontes.py ~/pasta-com-os-clones --conferir  # só compara
 ```
 
 ## Desligar rápido

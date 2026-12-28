@@ -1,4 +1,4 @@
-"""As fontes vizinhas (Anvisa e CFM) dentro deste conector (IAM-57).
+"""As fontes vizinhas (Anvisa, CFM e Galeno) dentro deste conector (IAM-57, IAM-69).
 
 A pessoa adiciona um conector só. Cada ferramenta daqui repassa o pedido ao servidor da
 fonte, na mesma máquina, com o login de quem chamou, e é ele que confere o plano: a regra
@@ -41,11 +41,6 @@ _CABECALHOS = {
     "accept": "application/json, text/event-stream",
     "mcp-protocol-version": "2025-06-18",
 }
-INSTRUCOES = (
-    " Também consulta fontes brasileiras: registro de medicamentos e dispositivos na Anvisa e "
-    "resoluções do CFM, com a ressalva que cada resposta traz. Elas pedem plano Residente ou "
-    "acima; sem ele, a ferramenta devolve um aviso de acesso, sem dado da fonte."
-)
 
 Registrador = Callable[..., None]
 
@@ -54,10 +49,24 @@ Registrador = Callable[..., None]
 class Fonte:
     nome: str
     plano: str
+    assunto: str
 
 
-ANVISA = Fonte("Anvisa", "Residente")
-CFM = Fonte("CFM", "Residente")
+ANVISA = Fonte("Anvisa", "Residente", "registro de medicamentos e dispositivos na Anvisa")
+CFM = Fonte("CFM", "Residente", "resoluções do CFM")
+GALENO = Fonte(
+    "Protocolos do SUS", "Especialista", "protocolos clínicos do SUS (PCDT), só para consulta"
+)
+
+
+def instrucoes(ligadas: list[str]) -> str:
+    """O que o conector diz de si, só com as fontes que estão ligadas."""
+    fontes = [f for f in (ANVISA, CFM, GALENO) if f.nome in ligadas]
+    lista = "; ".join(f"{f.assunto} (plano {f.plano} ou acima)" for f in fontes)
+    return (
+        f" Também consulta fontes brasileiras, com a ressalva que cada resposta traz: {lista}. "
+        "Sem o plano, a ferramenta devolve um aviso de acesso, sem dado da fonte."
+    )
 
 
 @cache
@@ -271,6 +280,24 @@ def _cfm(registrar: Registrador, vizinho: Vizinho) -> None:
     registrar(monitorar_novas_resolucoes)
 
 
+def _galeno(registrar: Registrador, vizinho: Vizinho) -> None:
+    async def buscar_pcdt(
+        ctx: Context,
+        doenca_ou_condicao: str,
+        limite: Annotated[int, Field(ge=1, le=100)] = 10,
+        detalhe: Annotated[str | None, Field(max_length=200)] = None,
+    ) -> CallToolResult:
+        return await vizinho.chamar(
+            ctx,
+            "buscar_pcdt",
+            doenca_ou_condicao=doenca_ou_condicao,
+            limite=limite,
+            **({"detalhe": detalhe} if detalhe else {}),
+        )
+
+    registrar(buscar_pcdt)
+
+
 def ligar(
     mcp: MCPServer,
     config: Config,
@@ -284,6 +311,7 @@ def ligar(
     for fonte, url, montar in (
         (ANVISA, config.fonte_anvisa_url, _anvisa),
         (CFM, config.fonte_cfm_url, _cfm),
+        (GALENO, config.fonte_galeno_url, _galeno),
     ):
         if url:
             montar(registrar, Vizinho(fonte, url, cliente))

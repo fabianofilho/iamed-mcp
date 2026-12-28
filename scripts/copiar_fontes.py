@@ -1,7 +1,7 @@
-"""Copia da Anvisa e do CFM as definições das ferramentas e os cartões (IAM-57).
+"""Copia da Anvisa, do CFM e do Galeno as definições das ferramentas e os cartões (IAM-57).
 
-    uv run python scripts/copiar_fontes.py <pasta-com-os-dois-clones>             # copia
-    uv run python scripts/copiar_fontes.py <pasta-com-os-dois-clones> --conferir  # só compara
+    uv run python scripts/copiar_fontes.py <pasta-com-os-clones>             # copia
+    uv run python scripts/copiar_fontes.py <pasta-com-os-clones> --conferir  # só compara
 
 A conta sem plano leva 403 até para listar as ferramentas lá, então este servidor precisa
 saber delas sem perguntar. Rodar sempre que uma ferramenta ou um cartão mudar na origem.
@@ -15,7 +15,12 @@ import sys
 from pathlib import Path
 
 DESTINO = Path(__file__).parent.parent / "src/iamed_mcp/mcp_server/fontes"
-ORIGENS = {"anvisa-mcp": ("anvisa_mcp", "anvisa"), "radar-cfm-mcp": ("radar_cfm_mcp", "cfm")}
+ORIGENS = {
+    "anvisa-mcp": ("anvisa_mcp", "anvisa"),
+    "radar-cfm-mcp": ("radar_cfm_mcp", "cfm"),
+    # Só buscar_pcdt entra: a busca no PubMed não tem cartão e fica no galeno-mcp.
+    "galeno-mcp": ("galeno_mcp", "galeno"),
+}
 LER = """
 import asyncio, json
 from mcp import Client
@@ -24,7 +29,9 @@ async def main():
     async with Client(server.mcp) as c:
         saida = []
         for t in (await c.list_tools()).tools:
-            uri = t.meta["ui"]["resourceUri"]
+            uri = ((t.meta or {{}}).get("ui") or {{}}).get("resourceUri")
+            if not uri:
+                continue
             html = (await c.read_resource(uri)).contents[0].text
             saida.append(dict(nome=t.name, titulo=t.title, descricao=t.description,
                               entrada=t.input_schema, uri=uri, html=html))
